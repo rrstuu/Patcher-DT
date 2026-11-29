@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pasang file ke image game (dt04, dt05, dt06, dt0f)</title>
+<style>
+:root{
+  --bg:#f3f5ef; --surface:#ffffff; --ink:#18221a; --muted:#5d6b5f; --line:#cfd8cb;
+  --pitch:#1f7a3d; --pitch-ink:#ffffff; --warn:#a15c00; --warn-bg:#fff2dc; --bad:#b3261e; --ok:#1f7a3d;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101712; --surface:#18221b; --ink:#e8efe8; --muted:#9fb0a2; --line:#2b3a2e;
+    --pitch:#3fbf6a; --pitch-ink:#07140b; --warn:#f0b35a; --warn-bg:#2d2312; --bad:#ff8a80; --ok:#6fdc93;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101712; --surface:#18221b; --ink:#e8efe8; --muted:#9fb0a2; --line:#2b3a2e;
+  --pitch:#3fbf6a; --pitch-ink:#07140b; --warn:#f0b35a; --warn-bg:#2d2312; --bad:#ff8a80; --ok:#6fdc93;
+  color-scheme: dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+main{max-width:680px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 1.6rem/1.2 Georgia,"Times New Roman",serif;margin:8px 0 4px;letter-spacing:-.01em}
+.lead{color:var(--muted);margin:0 0 20px}
+section{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:16px;margin:0 0 14px;
+}
+h2{font-size:1rem;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+h2 .n{
+  flex:none;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--pitch);color:var(--pitch-ink);
+  font-size:.85rem;font-weight:700;display:inline-grid;place-items:center;transform:translateY(-1px)
+}
+.hint{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.file{
+  display:block;border:2px dashed var(--line);border-radius:8px;padding:14px;text-align:center;
+  cursor:pointer;color:var(--muted)
+}
+.file:hover,.file:focus-within{border-color:var(--pitch)}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file b{color:var(--ink)}
+.info{margin:10px 0 0;font-size:.92rem;word-break:break-word}
+.ok{color:var(--ok)} .bad{color:var(--bad)}
+.tablewrap{overflow-x:auto;margin:0 -4px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.9rem}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-weight:600;color:var(--muted);font-size:.82rem}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.name{word-break:break-all;max-width:210px}
+input[type=number]{
+  width:5.2em;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit
+}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--pitch)}
+.row-warn td{background:var(--warn-bg)}
+.note{
+  background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.9rem;margin:10px 0 0
+}
+button.go{
+  width:100%;padding:14px;border:0;border-radius:8px;background:var(--pitch);color:var(--pitch-ink);
+  font-weight:700;font-size:1rem;font-family:inherit;cursor:pointer
+}
+button.go:disabled{opacity:.45;cursor:not-allowed}
+button.go:focus-visible,.file:focus-within,input:focus-visible{outline:3px solid var(--pitch);outline-offset:2px}
+.result a{
+  display:block;text-align:center;margin-top:10px;padding:12px;border-radius:8px;border:2px solid var(--pitch);
+  color:var(--ink);font-weight:700;text-decoration:none
+}
+.small{font-size:.85rem;color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--pitch);transition:width .15s}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Pasang file ke image game</h1>
+  <p class="lead">Untuk dt04.img, dt05_e.img, dt06.img, dan dt0f.img. Semua berjalan di browser Anda, tidak ada file yang dikirim ke mana pun.</p>
+
+  <section>
+    <h2><span class="n">1</span>Pilih image yang asli</h2>
+    <p class="hint">Pilih salah satu: dt04.img, dt05_e.img, dt06.img, atau dt0f.img. Pakai yang belum dimodifikasi, bukan hasil tempelan sebelumnya. Satu kali proses untuk satu image.</p>
+    <button type="button" class="go" id="openFs" hidden>Buka image (bisa disimpan langsung)</button>
+    <label class="file" id="pickLbl" style="margin-top:10px">
+      <input type="file" id="imgInput">
+      <span><b id="pickTxt">Pilih file .img</b></span>
+    </label>
+    <p class="info" id="imgInfo" hidden></p>
+    <p class="small" id="fsNote"></p>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>Pilih file unnamed (.bin)</h2>
+    <p class="hint">Bisa pilih banyak sekaligus. Angka setelah kata "unnamed" di nama file menjadi nomor entri, misalnya unnamed_292_1.bin masuk ke entri 292 di image yang dipilih di langkah 1.</p>
+    <label class="file">
+      <input type="file" id="binInput" multiple>
+      <span><b>Pilih file .bin</b></span>
+    </label>
+    <p class="info" id="binInfo" hidden></p>
+  </section>
+
+  <section id="listSec" hidden>
+    <h2><span class="n">3</span>Periksa daftar</h2>
+    <p class="hint">Ubah nomor entri bila perlu. Hapus centang untuk melewati sebuah file.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Pakai</th><th>File</th><th>Entri</th><th>Ukuran lama</th><th>Ukuran baru</th><th>Status</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="note" id="dupNote" hidden></div>
+  </section>
+
+  <section id="buildSec" hidden>
+    <h2><span class="n">4</span>Buat image baru</h2>
+    <p class="hint" id="buildHint"></p>
+    <button class="go" id="buildBtn" disabled>Buat image baru</button>
+    <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+    <div class="result" id="result" hidden></div>
+  </section>
+
+  <p class="small">Arsip dibangun ulang dengan penjajaran 0x800 seperti aslinya, dan offset serta ukuran semua entri dihitung ulang. File yang tidak dipilih tidak diubah.</p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){return document.getElementById(id)};
+  var ALIGN = 0x800;
+  var img = null;          // {file, n, ents:[{o,s}], headerEnd, trailerOff, lastOff}
+  var items = [];          // {file, idx, use, status, ok}
+  var resultUrl = null;
+
+  function fmt(n){
+    if(n==null) return "-";
+    return n.toLocaleString("id-ID") + " B";
+  }
+  function esc(s){
+    var d=document.createElement("div"); d.textContent=s; return d.innerHTML;
+  }
+  function readSlice(file, a, b){
+    return file.slice(a,b).arrayBuffer();
+  }
+
+  /* ---------- baca dt06.img ---------- */
+  var fh = null, FS = !!window.showOpenFilePicker, overOK = false;
+  function writeTo(h, blob){
+    return h.createWritable().then(async function(w){
+      try{ await w.write(blob); await w.close(); }
+      catch(e){ try{ await w.abort(); }catch(_){} throw e; }
+    });
+  }
+  function setupSave(){
+    $("openFs").hidden = !FS;
+    $("pickTxt").textContent = FS ? "atau pilih biasa (disimpan lewat unduhan)" : "Pilih file .img";
+    $("fsNote").textContent = FS
+      ? "Dengan tombol hijau, hasil langsung ditulis ke file image asli tanpa unduh ulang. Simpan salinan image yang asli dulu untuk jaga-jaga."
+      : "Browser ini tidak boleh menulis ke file yang Anda pilih, jadi hasil disimpan lewat unduhan. Chrome atau Edge di komputer bisa menyimpan langsung ke file asli.";
+    if(img) refresh();
+  }
+  $("openFs").addEventListener("click", async function(){
+    try{
+      var hs = await window.showOpenFilePicker({multiple:false});
+      fh = hs[0]; setupSave(); await loadImg(await fh.getFile());
+    }catch(err){ if(err && err.name !== "AbortError") alert("Gagal membuka: " + err.message); }
+  });
+  $("imgInput").addEventListener("change", function(e){ fh = null; setupSave(); loadImg(e.target.files[0]); });
+  async function loadImg(f){
+    var info = $("imgInfo");
+    img = null; refresh();
+    if(!f){ info.hidden = true; return; }
+    info.hidden = false;
+    try{
+      var head = new DataView(await readSlice(f,0,8));
+      var magic = String.fromCharCode(head.getUint8(0),head.getUint8(1),head.getUint8(2));
+      if(magic !== "AFS" || head.getUint8(3) !== 0) throw new Error("Bukan arsip AFS (header AFS tidak ditemukan).");
+      var n = head.getUint32(4,true);
+      if(n < 1 || n > 100000) throw new Error("Jumlah entri tidak masuk akal: " + n);
+      var tocEnd = 8 + 8*n + 8;
+      var toc = new DataView(await readSlice(f,0,tocEnd));
+      var ents = [];
+      for(var i=0;i<n;i++) ents.push({o:toc.getUint32(8+8*i,true), s:toc.getUint32(12+8*i,true)});
+      var headerEnd = ents[0].o;
+      if(headerEnd < tocEnd) throw new Error("Posisi data pertama tidak valid.");
+      var trailerOff = toc.getUint32(8+8*n,true);
+      img = {file:f, n:n, ents:ents, headerEnd:headerEnd, trailerOff:trailerOff};
+      info.className = "info ok";
+      info.textContent = f.name + " - " + fmt(f.size) + ", " + n + " entri" + (fh ? ". Simpan langsung ke file ini aktif." : "");
+    }catch(err){
+      info.className = "info bad";
+      info.textContent = "Gagal membaca: " + err.message;
+    }
+    refresh();
+  }
+
+  /* ---------- baca file .bin ---------- */
+  $("binInput").addEventListener("change", async function(e){
+    var files = Array.prototype.slice.call(e.target.files);
+    var info = $("binInfo");
+    items = [];
+    if(!files.length){ info.hidden = true; refresh(); return; }
+    info.hidden = false;
+    info.className = "info";
+    info.textContent = files.length + " file dipilih.";
+    for(var k=0;k<files.length;k++){
+      var f = files[k];
+      var m = f.name.match(/unnamed[\s_-]*(\d+)/i) || f.name.match(/(\d+)/);
+      var it = {file:f, idx: m ? parseInt(m[1],10) : -1, use:true, wesys:false, order:k};
+      try{
+        var b = new Uint8Array(await readSlice(f,0,16));
+        it.wesys = String.fromCharCode(b[3],b[4],b[5],b[6],b[7]) === "WESYS";
+      }catch(_){}
+      items.push(it);
+    }
+    resolveDuplicates();
+    refresh();
+  });
+
+  // untuk nomor entri yang sama, pakai file yang terbaru diubah
+  function resolveDuplicates(){
+    var groups = {};
+    items.forEach(function(it){
+      (groups[it.idx] = groups[it.idx] || []).push(it);
+    });
+    Object.keys(groups).forEach(function(key){
+      var g = groups[key];
+      if(g.length < 2) return;
+      g.sort(function(a,b){
+        return (b.file.lastModified - a.file.lastModified) || (b.order - a.order);
+      });
+      g.forEach(function(it,i){ it.use = (i === 0); });
+    });
+  }
+
+  /* ---------- tampilan daftar ---------- */
+  function refresh(){
+    var rows = $("rows");
+    rows.innerHTML = "";
+    $("listSec").hidden = !items.length;
+    $("buildSec").hidden = !(items.length && img);
+
+    var counts = {};
+    items.forEach(function(it){ if(it.use) counts[it.idx] = (counts[it.idx]||0)+1; });
+    var dupIdx = Object.keys(counts).filter(function(k){return counts[k]>1});
+
+    items.forEach(function(it,pos){
+      var tr = document.createElement("tr");
+      var inRange = img ? (it.idx >= 0 && it.idx < img.n) : it.idx >= 0;
+      var dup = it.use && counts[it.idx] > 1;
+      var otherSame = items.some(function(o){return o!==it && o.idx===it.idx});
+      if(dup || otherSame) tr.className = "row-warn";
+
+      var td1 = document.createElement("td");
+      var cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = it.use;
+      cb.setAttribute("aria-label","Pakai "+it.file.name);
+      cb.addEventListener("change", function(){
+        it.use = cb.checked;
+        if(it.use){
+          // satu entri hanya boleh diisi satu file
+          items.forEach(function(o){ if(o!==it && o.idx===it.idx) o.use = false; });
+        }
+        refresh();
+      });
+      td1.appendChild(cb); tr.appendChild(td1);
+
+      var td2 = document.createElement("td");
+      td2.className = "name"; td2.textContent = it.file.name; tr.appendChild(td2);
+
+      var td3 = document.createElement("td");
+      var num = document.createElement("input");
+      num.type = "number"; num.min = 0; num.value = it.idx;
+      num.setAttribute("aria-label","Nomor entri untuk "+it.file.name);
+      num.addEventListener("change", function(){
+        var v = parseInt(num.value,10);
+        it.idx = isNaN(v) ? -1 : v;
+        refresh();
+      });
+      td3.appendChild(num); tr.appendChild(td3);
+
+      var td4 = document.createElement("td");
+      td4.className = "num";
+      td4.textContent = (img && inRange) ? (img.ents[it.idx].s === 0 ? "kosong" : fmt(img.ents[it.idx].s)) : "-";
+      tr.appendChild(td4);
+
+      var td5 = document.createElement("td");
+      td5.className = "num"; td5.textContent = fmt(it.file.size); tr.appendChild(td5);
+
+      var td6 = document.createElement("td");
+      var st = [];
+      if(!inRange && img) st.push('<span class="bad">entri tidak ada</span>');
+      else if(it.wesys) st.push('<span class="ok">format WESYS</span>');
+      else st.push('<span class="bad">bukan WESYS</span>');
+      if(img && inRange && img.ents[it.idx].s === 0) st.push("entri kosong, akan diisi");
+      if(!it.use) st.push("dilewati");
+      td6.innerHTML = st.join(", "); tr.appendChild(td6);
+
+      rows.appendChild(tr);
+    });
+
+    var note = $("dupNote");
+    var anyDupGroup = items.some(function(it){
+      return items.some(function(o){return o!==it && o.idx===it.idx});
+    });
+    if(anyDupGroup){
+      note.hidden = false;
+      note.textContent = "Ada beberapa file untuk nomor entri yang sama. Hanya satu per entri yang dipakai; secara bawaan yang paling baru diubah. Ganti pilihan dengan mencentang file lain.";
+    } else if(dupIdx.length){
+      note.hidden = false;
+    } else note.hidden = true;
+
+    var usable = items.filter(function(it){
+      return it.use && img && it.idx >= 0 && it.idx < img.n;
+    });
+    var bad = dupIdx.length > 0;
+    $("buildBtn").disabled = !(img && usable.length && !bad);
+    $("buildBtn").textContent = img ? (fh ? "Simpan ke " + img.file.name : "Buat " + img.file.name) : "Buat image baru";
+    $("buildHint").textContent = usable.length
+      ? usable.length + " entri akan diganti: " + usable.map(function(it){return it.idx}).sort(function(a,b){return a-b}).join(", ") + "."
+      : "Belum ada file yang dipakai.";
+    clearResult();
+  }
+
+  function clearResult(){
+    $("result").hidden = true; $("result").innerHTML = "";
+    $("bar").hidden = true;
+    if(resultUrl){ URL.revokeObjectURL(resultUrl); resultUrl = null; }
+  }
+
+  /* ---------- bangun arsip ---------- */
+  $("buildBtn").addEventListener("click", async function(){
+    var btn = $("buildBtn");
+    btn.disabled = true;
+    var bar = $("bar"), fill = $("barFill");
+    bar.hidden = false; fill.style.width = "0%";
+    var res = $("result"); res.hidden = true;
+    try{
+      var repl = {};
+      items.forEach(function(it){
+        if(it.use && it.idx >= 0 && it.idx < img.n) repl[it.idx] = it.file;
+      });
+
+      var headerBuf = new Uint8Array(await readSlice(img.file, 0, img.headerEnd));
+      var dv = new DataView(headerBuf.buffer);
+      var parts = [headerBuf];
+      var zeros = new Uint8Array(ALIGN);
+      var pos = img.headerEnd;
+      var lastNewOff = pos;
+      var posAt = new Array(img.n);   // posisi tiap entri di susunan baru
+      var mapOff = {};                // offset lama -> offset baru (entri berisi)
+
+      for(var i=0;i<img.n;i++){
+        var e = img.ents[i];
+        var src = repl[i] ? repl[i] : img.file.slice(e.o, e.o + e.s);
+        var size = src.size;
+        posAt[i] = pos;
+        if(size && e.s) mapOff[e.o] = pos;
+        dv.setUint32(8+8*i, pos, true);
+        dv.setUint32(12+8*i, size, true);
+        if(i === img.n-1) lastNewOff = pos;
+        if(size){ parts.push(src); }
+        pos += size;
+        var pad = (ALIGN - (pos % ALIGN)) % ALIGN;
+        if(pad){ parts.push(zeros.subarray(0,pad)); pos += pad; }
+        if(i % 50 === 0){
+          fill.style.width = Math.round(i/img.n*100) + "%";
+          await new Promise(function(r){setTimeout(r,0)});
+        }
+      }
+      // entri kosong yang tidak diganti: ikuti entri yang ditunjuk aslinya (bukan sekadar urutan)
+      for(var j=0;j<img.n;j++){
+        var ej = img.ents[j];
+        if(ej.s === 0 && !repl[j]){
+          var mo = mapOff[ej.o];
+          dv.setUint32(8+8*j, (mo !== undefined) ? mo : posAt[j], true);
+        }
+      }
+      // penunjuk setelah tabel: ikut bergeser jika aslinya menunjuk entri terakhir
+      var lastOrig = img.ents[img.n-1].o;
+      if(img.trailerOff === lastOrig){
+        dv.setUint32(8+8*img.n, lastNewOff, true);
+      }
+
+      fill.style.width = "100%";
+      var blob = new Blob(parts, {type:"application/octet-stream"});
+      var keys = Object.keys(repl).map(Number).sort(function(a,b){return a-b});
+      if(fh){
+        if(!overOK){
+          if(!confirm("File " + img.file.name + " yang asli akan ditimpa dengan hasilnya. Lanjutkan?")){
+            btn.disabled = false; bar.hidden = true; return;
+          }
+          overOK = true;
+        }
+        var perm = await fh.requestPermission({mode:"readwrite"});
+        if(perm !== "granted") throw new Error("Izin menulis ke file ditolak.");
+        await writeTo(fh, blob);
+        var nm = img.file.name, sz = blob.size;
+        items = []; $("binInput").value = ""; $("binInfo").hidden = true;
+        await loadImg(await fh.getFile());
+        res.innerHTML = '<p class="ok"><b>Tersimpan</b> langsung ke ' + esc(nm) + " (" + fmt(sz) + "), " + keys.length + " entri diganti. Anda bisa memilih file .bin berikutnya.</p>";
+        res.hidden = false;
+        return;
+      }
+      if(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()){
+        var D = Capacitor.Plugins.DatFiles, acc = await D.access();
+        if(!acc.granted){
+          if(confirm("Agar hasil bisa disimpan di Documents/DT Patcher/Hasil, aktifkan izin 'Akses semua file' untuk aplikasi ini. Buka pengaturan sekarang?")) await D.requestAccess();
+          throw new Error("Izin 'Akses semua file' belum aktif. Aktifkan, kembali ke aplikasi, lalu tekan Buat image baru lagi.");
+        }
+        var CH = 3*524288, path = "Hasil/" + img.file.name;
+        fill.style.width = "0%";
+        if(!blob.size) await D.write({path:path, data:"", append:false});
+        for(var o=0; o<blob.size; o+=CH){
+          var u8 = new Uint8Array(await blob.slice(o, o+CH).arrayBuffer()), bin = "";
+          for(var q=0; q<u8.length; q+=0x8000) bin += String.fromCharCode.apply(null, u8.subarray(q, q+0x8000));
+          await D.write({path:path, data:btoa(bin), append:o>0});
+          fill.style.width = Math.round(Math.min(o+CH, blob.size)/blob.size*100) + "%";
+        }
+        res.innerHTML = '<p class="ok"><b>Tersimpan</b> di Documents/DT Patcher/Hasil/' + esc(img.file.name) + " (" + fmt(blob.size) + "), " + keys.length + " entri diganti.</p>";
+        res.hidden = false; btn.disabled = false;
+        return;
+      }
+      resultUrl = URL.createObjectURL(blob);
+      res.innerHTML =
+        '<p class="ok"><b>Selesai.</b> Ukuran ' + fmt(blob.size) + ", " + keys.length + " entri diganti.</p>" +
+        '<a id="dl" href="' + resultUrl + '" download="' + esc(img.file.name) + '">Simpan ' + esc(img.file.name) + '</a>' +
+        '<p class="small">Jika unduhan tidak mulai, tekan tahan tombol di atas lalu pilih simpan tautan.</p>' +
+        (window.showSaveFilePicker ? '<button type="button" class="go" id="saveAs" style="margin-top:10px">Simpan sebagai... (tanpa unduhan)</button>' : '');
+      res.hidden = false;
+      if(window.showSaveFilePicker) $("saveAs").addEventListener("click", async function(){
+        try{
+          var h = await window.showSaveFilePicker({suggestedName: img.file.name});
+          await writeTo(h, blob);
+          $("saveAs").textContent = "Tersimpan di lokasi yang Anda pilih";
+        }catch(err){ if(err && err.name !== "AbortError") alert("Gagal menyimpan: " + err.message); }
+      });
+    }catch(err){
+      res.innerHTML = '<p class="bad">Gagal membuat file: ' + esc(err.message) + '</p>';
+      res.hidden = false;
+    }
+    btn.disabled = false;
+  });
+  setupSave();
+})();
+</script>
+<script>try{var P=window.Capacitor&&Capacitor.Plugins;if(P&&P.StatusBar){P.StatusBar.setBackgroundColor({color:"#1f7a3d"});P.StatusBar.setStyle({style:"DARK"})}}catch(e){}</script>
+</body>
+</html>
