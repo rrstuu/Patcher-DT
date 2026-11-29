@@ -26,7 +26,7 @@ jobs:
       - name: Siapkan proyek Capacitor
         run: |
           mkdir -p www
-          cp dt-patcher.html www/index.html
+          cp index.html style.css app.js www/
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.dtpatcher.app",
@@ -88,14 +88,12 @@ jobs:
       - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
-          name: DT-Patcher-APK
+          name: DT-Patcher-v1.${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Terbitkan sebagai Release
+      - name: Terbitkan rilis baru (rilis lama tidak dihapus)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk DT-Patcher.apk
-          gh release delete latest -y --cleanup-tag || true
-          gh release create latest DT-Patcher.apk --title "DT Patcher v1.${{ github.run_number }}" --notes "DT Patcher v1.${{ github.run_number }}. Unduh DT-Patcher.apk lalu pasang." --target "${{ github.sha }}"
-          
+          cp android/app/build/outputs/apk/debug/app-debug.apk DT-Patcher-v1.${{ github.run_number }}.apk
+          gh release create "v1.${{ github.run_number }}" "DT-Patcher-v1.${{ github.run_number }}.apk" --title "DT Patcher v1.${{ github.run_number }}" --notes "DT Patcher v1.${{ github.run_number }}. Unduh file APK lalu pasang. Rilis versi lama tetap tersedia." --target "${{ github.sha }}" --latest
