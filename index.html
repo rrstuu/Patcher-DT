@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1511">
+<title>DT Patcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="logo">DT</div>
+  <div><h1>DT Patcher</h1><p>Ganti isi file di dalam image game</p></div>
+</header>
+<main>
+  <section class="card">
+    <div class="st"><i>1</i><div><h2>Pilih image game</h2>
+      <p class="hint">Pilih image yang masih asli: dt04.img, dt05_e.img, dt06.img, atau dt0f.img. Jangan pakai image hasil tempelan sebelumnya. Satu image untuk satu kali proses.</p></div></div>
+    <button type="button" class="go alt" id="openFs" hidden>Buka image (simpan langsung ke file asli)</button>
+    <label class="file" id="pickLbl"><input type="file" id="imgInput"><b id="pickTxt">Pilih file .img</b><small>Ketuk untuk memilih dari penyimpanan</small></label>
+    <p class="info" id="imgInfo" hidden></p>
+    <p class="small" id="fsNote"></p>
+  </section>
+
+  <section class="card">
+    <div class="st"><i>2</i><div><h2>Pilih file pengganti (.bin)</h2>
+      <p class="hint">Boleh memilih banyak file sekaligus. Angka di nama file menentukan file mana di dalam image yang diganti. Contoh: unnamed_292_1.bin menggantikan file nomor 292.</p></div></div>
+    <label class="file"><input type="file" id="binInput" multiple><b>Pilih file .bin</b><small>Bisa pilih lebih dari satu</small></label>
+    <p class="info" id="binInfo" hidden></p>
+  </section>
+
+  <section class="card" id="listSec" hidden>
+    <div class="st"><i>3</i><div><h2>Periksa daftar</h2>
+      <p class="hint">Pastikan nomor tujuan sudah benar. Hilangkan centang pada file yang tidak ingin dipasang.</p></div></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pakai</th><th>File</th><th>Nomor tujuan</th><th>Ukuran di image</th><th>Ukuran file .bin</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <div class="note" id="dupNote" hidden></div>
+  </section>
+
+  <section class="card" id="buildSec" hidden>
+    <div class="st"><i>4</i><div><h2>Buat image baru</h2>
+      <p class="hint" id="buildHint"></p></div></div>
+    <button class="go" id="buildBtn" disabled>Buat image baru</button>
+    <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+    <div class="result" id="result" hidden></div>
+  </section>
+
+  <p class="small foot">Semua proses berjalan di HP Anda dan tidak ada data yang dikirim ke internet. File yang tidak dipilih tidak diubah. Arsip disusun ulang dengan penjajaran 0x800 seperti aslinya, dan posisi serta ukuran semua file dihitung ulang.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
