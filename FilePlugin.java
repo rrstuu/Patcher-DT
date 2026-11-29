@@ -24,17 +24,36 @@ import java.io.OutputStream;
 import java.util.Arrays;
 import java.util.Comparator;
 
-/** Menyimpan file ke Documents/DT Patcher/Hasil (butuh izin "Akses semua file" di Android 11+). */
+/** Menyimpan file ke Documents/DT-Patcher (butuh izin "Akses semua file" di Android 11+). */
 @CapacitorPlugin(name = "DatFiles")
 public class FilePlugin extends Plugin {
 
     private File root() {
-        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "DT Patcher");
+        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "DT-Patcher");
     }
 
-    /** Pastikan folder Hasil ada. */
+    /** Siapkan folder DT-Patcher. Isi folder lama ("DT Patcher" dan subfolder "Hasil") dipindahkan ke sini, lalu folder lama yang sudah kosong dihapus. File tidak pernah dihapus. */
     private void prepare() {
-        new File(root(), "Hasil").mkdirs();
+        File docs = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
+        File cur = root();
+        cur.mkdirs();
+        File old = new File(docs, "DT Patcher");
+        moveAndRemove(new File(old, "Hasil"), cur);
+        moveAndRemove(old, cur);
+        moveAndRemove(new File(cur, "Hasil"), cur);
+    }
+
+    private void moveAndRemove(File dir, File dest) {
+        if (!dir.isDirectory()) return;
+        File[] fs = dir.listFiles();
+        if (fs != null) {
+            for (File f : fs) {
+                if (!f.isFile()) continue;
+                File t = new File(dest, f.getName());
+                if (!t.exists()) f.renameTo(t);
+            }
+        }
+        dir.delete(); // hanya berhasil kalau folder sudah kosong
     }
 
     private File res(String rel) throws Exception {

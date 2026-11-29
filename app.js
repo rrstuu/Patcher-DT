@@ -10,7 +10,9 @@
 
   function fmt(n){
     if(n==null) return "-";
-    return n.toLocaleString("id-ID") + " B";
+    if(n < 1024) return n + " B";
+    if(n < 1048576) return (n/1024).toFixed(1).replace(".", ",") + " KB";
+    return (n/1048576).toFixed(1).replace(".", ",") + " MB";
   }
   function esc(s){
     var d=document.createElement("div"); d.textContent=s; return d.innerHTML;
@@ -29,17 +31,17 @@
   }
   function setupSave(){
     $("openFs").hidden = !FS;
-    $("pickTxt").textContent = FS ? "atau pilih tanpa simpan langsung" : "Pilih file .img";
+    $("pickTxt").textContent = FS ? "atau pilih biasa (hasil jadi file baru)" : "Pilih file .img";
     $("fsNote").textContent = FS
-      ? "Tombol di atas menimpa file image asli secara langsung. Simpan salinan image asli lebih dulu."
-      : (APP ? "Hasil disimpan sebagai file baru di Documents/DT-Patcher/. Image asli tidak diubah." : "Browser ini tidak bisa menulis langsung ke file asli, jadi hasil diunduh sebagai file baru.");
+      ? "Tombol di atas langsung mengubah file .img Anda. Simpan salinan file aslinya dulu."
+      : (APP ? "Hasil disimpan sebagai file baru di Documents/DT-Patcher. File asli tidak diubah." : "Hasil akan diunduh sebagai file baru. File asli tidak diubah.");
     if(img) refresh();
   }
   $("openFs").addEventListener("click", async function(){
     try{
       var hs = await window.showOpenFilePicker({multiple:false});
       fh = hs[0]; setupSave(); await loadImg(await fh.getFile());
-    }catch(err){ if(err && err.name !== "AbortError") alert("Image tidak bisa dibuka: " + err.message); }
+    }catch(err){ if(err && err.name !== "AbortError") alert("File tidak bisa dibuka: " + err.message); }
   });
   $("imgInput").addEventListener("change", function(e){ fh = null; setupSave(); loadImg(e.target.files[0]); });
   async function loadImg(f){
@@ -50,22 +52,22 @@
     try{
       var head = new DataView(await readSlice(f,0,8));
       var magic = String.fromCharCode(head.getUint8(0),head.getUint8(1),head.getUint8(2));
-      if(magic !== "AFS" || head.getUint8(3) !== 0) throw new Error("File ini bukan image game yang valid (penanda AFS tidak ditemukan).");
+      if(magic !== "AFS" || head.getUint8(3) !== 0) throw new Error("Ini bukan file game yang benar. Pilih file .img yang asli.");
       var n = head.getUint32(4,true);
-      if(n < 1 || n > 100000) throw new Error("Jumlah file di dalam image tidak wajar: " + n);
+      if(n < 1 || n > 100000) throw new Error("Isi file .img tidak wajar: " + n);
       var tocEnd = 8 + 8*n + 8;
       var toc = new DataView(await readSlice(f,0,tocEnd));
       var ents = [];
       for(var i=0;i<n;i++) ents.push({o:toc.getUint32(8+8*i,true), s:toc.getUint32(12+8*i,true)});
       var headerEnd = ents[0].o;
-      if(headerEnd < tocEnd) throw new Error("Struktur image rusak (posisi data pertama tidak valid).");
+      if(headerEnd < tocEnd) throw new Error("File .img ini rusak atau tidak lengkap.");
       var trailerOff = toc.getUint32(8+8*n,true);
       img = {file:f, n:n, ents:ents, headerEnd:headerEnd, trailerOff:trailerOff};
       info.className = "info ok";
       info.textContent = f.name + " \u2022 " + fmt(f.size) + " \u2022 berisi " + n.toLocaleString("id-ID") + " file" + (fh ? " \u2022 akan disimpan langsung ke file ini" : "");
     }catch(err){
       info.className = "info bad";
-      info.textContent = "Image tidak bisa dibaca. " + err.message;
+      info.textContent = "File .img tidak bisa dibaca. " + err.message;
     }
     refresh();
   }
@@ -155,24 +157,15 @@
       });
       td3.appendChild(num); tr.appendChild(td3);
 
-      var td4 = document.createElement("td");
-      td4.className = "num";
-      td4.textContent = (img && inRange) ? (img.ents[it.idx].s === 0 ? "kosong" : fmt(img.ents[it.idx].s)) : "-";
-      tr.appendChild(td4);
-
-      var td5 = document.createElement("td");
-      td5.className = "num"; td5.textContent = fmt(it.file.size); tr.appendChild(td5);
-
-      var td6 = document.createElement("td");
+      var oldS = (img && inRange) ? (img.ents[it.idx].s === 0 ? "kosong" : fmt(img.ents[it.idx].s)) : "-";
       var st = [];
-      if(!inRange && img) st.push('<span class="bad">Nomor tidak ada di image</span>');
-      else if(it.wesys) st.push('<span class="ok">Format valid (WESYS)</span>');
-      else st.push('<span class="bad">Format tidak dikenali</span>');
-      if(img && inRange && img.ents[it.idx].s === 0) st.push("Slot kosong, akan diisi");
-      if(!it.use) st.push("Tidak dipakai");
-      td6.innerHTML = st.join(", "); tr.appendChild(td6);
-
-      ["Pakai","File","Nomor tujuan","Ukuran di image","Ukuran file .bin","Status"].forEach(function(l,i){tr.children[i].setAttribute("data-l",l)});
+      if(!inRange && img) st.push('<span class="bad">Nomor tidak ada</span>');
+      else if(it.wesys) st.push('<span class="ok">Format sesuai</span>');
+      else st.push('<span class="bad">Format tidak sesuai</span>');
+      if(!it.use) st.push("tidak dipakai");
+      var sub = document.createElement("div"); sub.className = "sub";
+      sub.innerHTML = fmt(it.file.size) + " (lama: " + oldS + ") \u2022 " + st.join(" \u2022 ");
+      td2.appendChild(sub);
       rows.appendChild(tr);
     });
 
@@ -182,7 +175,7 @@
     });
     if(anyDupGroup){
       note.hidden = false;
-      note.textContent = "Beberapa file memiliki nomor tujuan yang sama. Hanya satu file per nomor yang boleh dipakai, dan yang dipilih otomatis adalah file yang terakhir diubah. Centang file lain untuk menggantinya.";
+      note.textContent = "Ada file dengan nomor yang sama. Hanya satu yang boleh dipakai. Yang dipilih otomatis adalah yang paling baru. Centang file lain kalau mau menggantinya.";
     } else if(dupIdx.length){
       note.hidden = false;
     } else note.hidden = true;
@@ -194,8 +187,8 @@
     $("buildBtn").disabled = !(img && usable.length && !bad);
     $("buildBtn").textContent = img ? (fh ? "Simpan ke " + img.file.name : "Buat " + img.file.name + " baru") : "Buat image baru";
     $("buildHint").textContent = usable.length
-      ? usable.length + " file akan dipasang ke nomor: " + usable.map(function(it){return it.idx}).sort(function(a,b){return a-b}).join(", ") + "."
-      : "Belum ada file yang bisa dipasang. Periksa nomor tujuan dan centang di daftar.";
+      ? usable.length + " file akan mengganti nomor: " + usable.map(function(it){return it.idx}).sort(function(a,b){return a-b}).join(", ") + "."
+      : "Belum ada file yang bisa dipakai. Cek nomor dan centang di daftar.";
     clearResult();
   }
 
@@ -264,7 +257,7 @@
       var keys = Object.keys(repl).map(Number).sort(function(a,b){return a-b});
       if(fh){
         if(!overOK){
-          if(!confirm("File " + img.file.name + " akan ditimpa dengan hasil tempelan dan tidak bisa dikembalikan. Lanjutkan?")){
+          if(!confirm("File " + img.file.name + " akan ditimpa dan tidak bisa dikembalikan. Lanjutkan?")){
             btn.disabled = false; bar.hidden = true; return;
           }
           overOK = true;
@@ -275,15 +268,15 @@
         var nm = img.file.name, sz = blob.size;
         items = []; $("binInput").value = ""; $("binInfo").hidden = true;
         await loadImg(await fh.getFile());
-        res.innerHTML = '<p class="ok"><b>Tersimpan</b> langsung ke ' + esc(nm) + " (" + fmt(sz) + "). " + keys.length + " file dipasang. Anda bisa memilih file .bin berikutnya.</p>";
+        res.innerHTML = '<p class="ok"><b>Tersimpan</b> langsung ke ' + esc(nm) + " (" + fmt(sz) + "). " + keys.length + " file diganti. Silakan pilih file .bin berikutnya.</p>";
         res.hidden = false;
         return;
       }
       if(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()){
         var D = Capacitor.Plugins.DatFiles, acc = await D.access();
         if(!acc.granted){
-          if(confirm("Agar hasil bisa disimpan di Documents/DT-Patcher, izin 'Akses semua file' perlu diaktifkan untuk aplikasi ini. Buka pengaturan sekarang?")) await D.requestAccess();
-          throw new Error("Izin 'Akses semua file' belum aktif. Aktifkan izin itu, kembali ke aplikasi, lalu tekan tombol Buat lagi.");
+          if(confirm("Aplikasi butuh izin 'Akses semua file' supaya bisa menyimpan hasil di Documents/DT-Patcher. Buka pengaturan sekarang?")) await D.requestAccess();
+          throw new Error("Izin belum aktif. Nyalakan izin itu, kembali ke aplikasi, lalu tekan tombol Buat lagi.");
         }
         var CH = 3*524288, path = img.file.name, kept = "";
         if((await D.stat({path:path})).exists){
@@ -299,15 +292,15 @@
           await D.write({path:path, data:btoa(bin), append:o>0});
           fill.style.width = Math.round(Math.min(o+CH, blob.size)/blob.size*100) + "%";
         }
-        res.innerHTML = '<p class="ok"><b>Tersimpan</b> di Documents/DT-Patcher/' + esc(img.file.name) + " (" + fmt(blob.size) + "). " + keys.length + " file dipasang.</p>" + (kept ? '<p class="small">Versi sebelumnya dengan nama yang sama disimpan sebagai ' + esc(kept) + ".</p>" : "");
+        res.innerHTML = '<p class="ok"><b>Tersimpan</b> di Documents/DT-Patcher/' + esc(img.file.name) + " (" + fmt(blob.size) + "). " + keys.length + " file diganti.</p>" + (kept ? '<p class="small">File lama dengan nama yang sama disimpan sebagai ' + esc(kept) + ".</p>" : "");
         res.hidden = false; btn.disabled = false;
         return;
       }
       resultUrl = URL.createObjectURL(blob);
       res.innerHTML =
-        '<p class="ok"><b>Selesai.</b> Ukuran ' + fmt(blob.size) + ". " + keys.length + " file berhasil dipasang.</p>" +
+        '<p class="ok"><b>Selesai.</b> Ukuran ' + fmt(blob.size) + ". " + keys.length + " file diganti.</p>" +
         '<a id="dl" href="' + resultUrl + '" download="' + esc(img.file.name) + '">Simpan ' + esc(img.file.name) + '</a>' +
-        '<p class="small">Jika unduhan tidak mulai, tekan dan tahan tautan di atas, lalu pilih simpan tautan.</p>' +
+        '<p class="small">Kalau unduhan tidak mulai, tekan dan tahan tombol di atas, lalu pilih simpan.</p>' +
         (window.showSaveFilePicker ? '<button type="button" class="go" id="saveAs" style="margin-top:10px">Simpan sebagai...</button>' : '');
       res.hidden = false;
       if(window.showSaveFilePicker) $("saveAs").addEventListener("click", async function(){
@@ -318,7 +311,7 @@
         }catch(err){ if(err && err.name !== "AbortError") alert("Gagal menyimpan: " + err.message); }
       });
     }catch(err){
-      res.innerHTML = '<p class="bad">Gagal membuat image: ' + esc(err.message) + '</p>';
+      res.innerHTML = '<p class="bad">Gagal membuat file: ' + esc(err.message) + '</p>';
       res.hidden = false;
     }
     btn.disabled = false;
