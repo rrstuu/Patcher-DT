@@ -35,7 +35,7 @@ jobs:
             "plugins": {
               "SplashScreen": {
                 "launchShowDuration": 1500,
-                "backgroundColor": "#1f7a3d",
+                "backgroundColor": "#021764",
                 "showSpinner": false,
                 "androidSplashResourceName": "splash"
               }
@@ -53,29 +53,48 @@ jobs:
           mkdir -p $D
           cp FilePlugin.java MainActivity.java $D/
 
-      - name: Ikon dan splash (opsional)
+      - name: Ikon dan splash dari icon.png
         continue-on-error: true
         run: |
+          if [ ! -f icon.png ]; then echo "icon.png tidak ada, memakai ikon bawaan"; exit 0; fi
           RES=android/app/src/main/res
-          convert -size 432x432 xc:none -fill white -draw "roundrectangle 126,96 306,336 22,22" \
-            -fill "#1f7a3d" -gravity center -pointsize 80 -annotate +0+8 "DT" fg.png
-          sed -i 's/#FFFFFF/#1f7a3d/I' $RES/values/ic_launcher_background.xml
+          convert icon.png -bordercolor white -border 1 -fuzz 12% -fill none -draw 'color 0,0 floodfill' -shave 1x1 -trim +repage logo.png
+          W=$(identify -format %w logo.png); H=$(identify -format %h logo.png); S=$(( W>H ? W : H ))
+          convert logo.png -background none -gravity center -extent ${S}x${S} logo_sq.png
+          c() { convert logo_sq.png -format "%[hex:p{$1,$2}]" info:; }
+          o=$((S*12/100)); e=$((S-1-o))
+          TL=$(c $o $o); TR=$(c $e $o); BL=$(c $o $e); BR=$(c $e $e)
+          TL=${TL:0:6}; TR=${TR:0:6}; BL=${BL:0:6}; BR=${BR:0:6}
+          echo "warna: $TL $TR $BL $BR"
+          convert -size 432x432 xc: -sparse-color Bilinear "0,0 #$TL 431,0 #$TR 0,431 #$BL 431,431 #$BR" bg432.png
+          convert logo_sq.png -resize 300x300 -background none -gravity center -extent 432x432 fg432.png
           for spec in mdpi:108:48 hdpi:162:72 xhdpi:216:96 xxhdpi:324:144 xxxhdpi:432:192; do
-            IFS=: read d fgsz icsz <<< "$spec"
-            convert fg.png -resize ${fgsz}x${fgsz} $RES/mipmap-$d/ic_launcher_foreground.png
-            convert -size ${icsz}x${icsz} xc:"#1f7a3d" \( fg.png -resize ${icsz}x${icsz} \) -composite $RES/mipmap-$d/ic_launcher.png
+            IFS=: read d a l <<< "$spec"
+            mkdir -p $RES/mipmap-$d
+            convert fg432.png -resize ${a}x${a} $RES/mipmap-$d/ic_launcher_foreground.png
+            convert bg432.png -resize ${a}x${a} $RES/mipmap-$d/ic_bg.png
+            convert logo_sq.png -resize ${l}x${l} $RES/mipmap-$d/ic_launcher.png
             cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
           done
-          for f in $(find $RES -name 'splash.png'); do
-            sz=$(identify -format '%wx%h' "$f"); m=$(identify -format '%[fx:min(w,h)]' "$f"); b=$((m/3))
-            convert -size $sz gradient:"#1f7a3d-#0f4a24" \
-              \( -size ${b}x${b} xc:none -fill white -draw "roundrectangle 0,0 $((b-1)),$((b-1)) $((m/12)),$((m/12))" \
-                 -fill "#1f7a3d" -gravity center -pointsize $((m/8)) -annotate +0+0 "DT" \) \
-              -gravity center -composite "$f"
+          mkdir -p $RES/mipmap-anydpi-v26
+          for n in ic_launcher ic_launcher_round; do
+          cat > $RES/mipmap-anydpi-v26/$n.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@mipmap/ic_bg"/>
+            <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          done
+          mkdir -p $RES/drawable
+          for f in $(find $RES -name 'splash.png') $RES/drawable/splash.png; do
+            [ -f "$f" ] || continue
+            sz=$(identify -format '%wx%h' "$f"); sw=${sz%x*}; sh=${sz#*x}; m=$(( sw<sh ? sw : sh )); b=$((m*40/100))
+            convert -size $sz gradient:"#$TL-#$BR" \( logo_sq.png -resize ${b}x${b} \) -gravity center -composite "$f"
           done
           ST=$RES/values/styles.xml
           if grep -q 'Theme.SplashScreen' $ST; then
-            sed -i 's#<item name="android:background">@drawable/splash</item>#&<item name="windowSplashScreenBackground">\#1f7a3d</item>#' $ST
+            sed -i "s#<item name=\"android:background\">@drawable/splash</item>#&<item name=\"windowSplashScreenBackground\">\#$BL</item>#" $ST
           fi
 
       - name: Build APK
