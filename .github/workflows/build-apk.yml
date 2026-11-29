@@ -1,0 +1,101 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Siapkan proyek Capacitor
+        run: |
+          mkdir -p www
+          cp dt-patcher.html www/index.html
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.dtpatcher.app",
+            "appName": "DT Patcher",
+            "webDir": "www",
+            "plugins": {
+              "SplashScreen": {
+                "launchShowDuration": 1500,
+                "backgroundColor": "#1f7a3d",
+                "showSpinner": false,
+                "androidSplashResourceName": "splash"
+              }
+            }
+          }
+          JSON
+          npm init -y
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/status-bar@6 @capacitor/splash-screen@6
+          npx cap add android
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application/<application android:requestLegacyExternalStorage="true"/' $M
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/></manifest>#' $M
+          sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "1.${{ github.run_number }}"/' android/app/build.gradle
+          D=android/app/src/main/java/com/dtpatcher/app
+          mkdir -p $D
+          cp FilePlugin.java MainActivity.java $D/
+
+      - name: Ikon dan splash (opsional)
+        continue-on-error: true
+        run: |
+          RES=android/app/src/main/res
+          convert -size 432x432 xc:none -fill white -draw "roundrectangle 126,96 306,336 22,22" \
+            -fill "#1f7a3d" -gravity center -pointsize 80 -annotate +0+8 "DT" fg.png
+          sed -i 's/#FFFFFF/#1f7a3d/I' $RES/values/ic_launcher_background.xml
+          for spec in mdpi:108:48 hdpi:162:72 xhdpi:216:96 xxhdpi:324:144 xxxhdpi:432:192; do
+            IFS=: read d fgsz icsz <<< "$spec"
+            convert fg.png -resize ${fgsz}x${fgsz} $RES/mipmap-$d/ic_launcher_foreground.png
+            convert -size ${icsz}x${icsz} xc:"#1f7a3d" \( fg.png -resize ${icsz}x${icsz} \) -composite $RES/mipmap-$d/ic_launcher.png
+            cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
+          done
+          for f in $(find $RES -name 'splash.png'); do
+            sz=$(identify -format '%wx%h' "$f"); m=$(identify -format '%[fx:min(w,h)]' "$f"); b=$((m/3))
+            convert -size $sz gradient:"#1f7a3d-#0f4a24" \
+              \( -size ${b}x${b} xc:none -fill white -draw "roundrectangle 0,0 $((b-1)),$((b-1)) $((m/12)),$((m/12))" \
+                 -fill "#1f7a3d" -gravity center -pointsize $((m/8)) -annotate +0+0 "DT" \) \
+              -gravity center -composite "$f"
+          done
+          ST=$RES/values/styles.xml
+          if grep -q 'Theme.SplashScreen' $ST; then
+            sed -i 's#<item name="android:background">@drawable/splash</item>#&<item name="windowSplashScreenBackground">\#1f7a3d</item>#' $ST
+          fi
+
+      - name: Build APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Simpan APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DT-Patcher-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Terbitkan sebagai Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk DT-Patcher.apk
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest DT-Patcher.apk --title "DT Patcher v1.${{ github.run_number }}" --notes "DT Patcher v1.${{ github.run_number }}. Unduh DT-Patcher.apk lalu pasang." --target "${{ github.sha }}"
+          
