@@ -22,7 +22,7 @@
   }
 
   /* ---------- baca dt06.img ---------- */
-  var fh = null, FS = !!window.showOpenFilePicker, overOK = false;
+  var fh = null, FS = false, overOK = false;
   function writeTo(h, blob){
     return h.createWritable().then(async function(w){
       try{ await w.write(blob); await w.close(); }
@@ -30,19 +30,12 @@
     });
   }
   function setupSave(){
-    $("openFs").hidden = !FS;
-    $("pickTxt").textContent = FS ? "atau pilih biasa (hasil jadi file baru)" : "Pilih file .img";
+    $("pickTxt").textContent = "Buka File IMG";
     $("fsNote").textContent = FS
       ? "Tombol di atas langsung mengubah file .img Anda. Simpan salinan file aslinya dulu."
       : (APP ? "Hasil disimpan sebagai file baru di Documents/DT-Patcher. File asli tidak diubah." : "Hasil akan diunduh sebagai file baru. File asli tidak diubah.");
     if(img) refresh();
   }
-  $("openFs").addEventListener("click", async function(){
-    try{
-      var hs = await window.showOpenFilePicker({multiple:false});
-      fh = hs[0]; setupSave(); await loadImg(await fh.getFile());
-    }catch(err){ if(err && err.name !== "AbortError") alert("File tidak bisa dibuka: " + err.message); }
-  });
   $("imgInput").addEventListener("change", function(e){ fh = null; setupSave(); loadImg(e.target.files[0]); });
   async function loadImg(f){
     var info = $("imgInfo");
