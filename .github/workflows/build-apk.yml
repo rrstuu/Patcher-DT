@@ -25,57 +25,45 @@ jobs:
 
       - name: Siapkan proyek Capacitor
         run: |
-          mkdir -p www
-          cp index.html style.css app.js www/
-          cat > capacitor.config.json <<'JSON'
-          {
-            "appId": "com.dtpatcher.app",
-            "appName": "DT Patcher",
-            "webDir": "www",
-            "plugins": {
-              "SplashScreen": {
-                "launchShowDuration": 1500,
-                "backgroundColor": "#1f7a3d",
-                "showSpinner": false,
-                "androidSplashResourceName": "splash"
-              }
-            }
-          }
-          JSON
+          echo "window.APP_REPO='${{ github.repository }}';" > config.js
           npm init -y
-          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/status-bar@6 @capacitor/splash-screen@6
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/haptics@6 @capacitor/splash-screen@6 @capacitor/status-bar@6 @capacitor/app@6
+          mkdir -p www
+          cp index.html style.css app.js config.js www/
           npx cap add android
-          M=android/app/src/main/AndroidManifest.xml
-          sed -i 's/<application/<application android:requestLegacyExternalStorage="true"/' $M
-          sed -i 's#</manifest>#<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/></manifest>#' $M
+          sed -i 's/<application/<application android:requestLegacyExternalStorage="true"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/></manifest>#' android/app/src/main/AndroidManifest.xml
+          cp FilePlugin.java MainActivity.java android/app/src/main/java/com/editordat/app/
           sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "1.${{ github.run_number }}"/' android/app/build.gradle
-          D=android/app/src/main/java/com/dtpatcher/app
-          mkdir -p $D
-          cp FilePlugin.java MainActivity.java $D/
 
-      - name: Ikon dan splash (opsional)
+      - name: Ikon aplikasi (opsional)
         continue-on-error: true
         run: |
           RES=android/app/src/main/res
           convert -size 432x432 xc:none -fill white -draw "roundrectangle 126,96 306,336 22,22" \
-            -fill "#1f7a3d" -gravity center -pointsize 80 -annotate +0+8 "DT" fg.png
-          sed -i 's/#FFFFFF/#1f7a3d/I' $RES/values/ic_launcher_background.xml
+            -fill "#0a8f66" -gravity center -pointsize 70 -annotate +0+8 "DAT" fg.png
+          sed -i 's/#FFFFFF/#0a8f66/I' $RES/values/ic_launcher_background.xml
           for spec in mdpi:108:48 hdpi:162:72 xhdpi:216:96 xxhdpi:324:144 xxxhdpi:432:192; do
             IFS=: read d fgsz icsz <<< "$spec"
             convert fg.png -resize ${fgsz}x${fgsz} $RES/mipmap-$d/ic_launcher_foreground.png
-            convert -size ${icsz}x${icsz} xc:"#1f7a3d" \( fg.png -resize ${icsz}x${icsz} \) -composite $RES/mipmap-$d/ic_launcher.png
+            convert -size ${icsz}x${icsz} xc:"#0a8f66" \( fg.png -resize ${icsz}x${icsz} \) -composite $RES/mipmap-$d/ic_launcher.png
             cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
           done
+
+      - name: Layar splash native (opsional)
+        continue-on-error: true
+        run: |
+          RES=android/app/src/main/res
           for f in $(find $RES -name 'splash.png'); do
             sz=$(identify -format '%wx%h' "$f"); m=$(identify -format '%[fx:min(w,h)]' "$f"); b=$((m/3))
-            convert -size $sz gradient:"#1f7a3d-#0f4a24" \
+            convert -size $sz gradient:"#0a8f66-#04523b" \
               \( -size ${b}x${b} xc:none -fill white -draw "roundrectangle 0,0 $((b-1)),$((b-1)) $((m/12)),$((m/12))" \
-                 -fill "#1f7a3d" -gravity center -pointsize $((m/8)) -annotate +0+0 "DT" \) \
+                 -fill "#0a8f66" -gravity center -pointsize $((m/9)) -annotate +0+0 "DAT" \) \
               -gravity center -composite "$f"
           done
           ST=$RES/values/styles.xml
           if grep -q 'Theme.SplashScreen' $ST; then
-            sed -i 's#<item name="android:background">@drawable/splash</item>#&<item name="windowSplashScreenBackground">\#1f7a3d</item>#' $ST
+            sed -i 's#<item name="android:background">@drawable/splash</item>#&<item name="windowSplashScreenBackground">\#0a8f66</item>#' $ST
           fi
 
       - name: Build APK
@@ -88,12 +76,12 @@ jobs:
       - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
-          name: DT-Patcher-v1.${{ github.run_number }}
+          name: Editor-DAT-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Terbitkan rilis baru (rilis lama tidak dihapus)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk DT-Patcher-v1.${{ github.run_number }}.apk
-          gh release create "v1.${{ github.run_number }}" "DT-Patcher-v1.${{ github.run_number }}.apk" --title "DT Patcher v1.${{ github.run_number }}" --notes "DT Patcher v1.${{ github.run_number }}. Unduh file APK lalu pasang. Rilis versi lama tetap tersedia." --target "${{ github.sha }}" --latest
+          cp android/app/build/outputs/apk/debug/app-debug.apk Editor-DAT.apk
+          gh release create "v1.${{ github.run_number }}" Editor-DAT.apk --title "Editor DAT v1.${{ github.run_number }}" --notes "Editor DAT v1.${{ github.run_number }}. Unduh Editor-DAT.apk lalu pasang. Rilis versi lama tetap tersedia." --target "${{ github.sha }}" --latest
