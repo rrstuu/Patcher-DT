@@ -54,9 +54,13 @@ jobs:
           cp FilePlugin.java MainActivity.java $D/
 
       - name: Ikon dan splash dari icon.png
-        continue-on-error: true
         run: |
-          if [ ! -f icon.png ]; then echo "icon.png tidak ada, memakai ikon bawaan"; exit 0; fi
+          set -e
+          if [ ! -f icon.png ]; then echo "::error::File icon.png tidak ditemukan di repo. Unggah icon.png ke root repo."; exit 1; fi
+          if ! command -v magick >/dev/null && ! command -v convert >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick; fi
+          convert() { if command -v magick >/dev/null; then magick "$@"; else command convert "$@"; fi; }
+          identify() { if command -v magick >/dev/null; then magick identify "$@"; else command identify "$@"; fi; }
+          echo "icon.png: $(identify icon.png)"
           RES=android/app/src/main/res
           convert icon.png -bordercolor white -border 1 -fuzz 12% -fill none -draw 'color 0,0 floodfill' -shave 1x1 -trim +repage logo.png
           W=$(identify -format %w logo.png); H=$(identify -format %h logo.png); S=$(( W>H ? W : H ))
@@ -96,6 +100,7 @@ jobs:
           if grep -q 'Theme.SplashScreen' $ST; then
             sed -i "s#<item name=\"android:background\">@drawable/splash</item>#&<item name=\"windowSplashScreenBackground\">\#$BL</item>#" $ST
           fi
+          echo "Ikon yang dibuat:"; ls -la $RES/mipmap-xxxhdpi $RES/mipmap-anydpi-v26
 
       - name: Build APK
         run: |
