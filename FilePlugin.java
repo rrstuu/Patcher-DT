@@ -83,20 +83,38 @@ public class FilePlugin extends Plugin {
 
     @PluginMethod
     public void requestAccess(PluginCall call) {
-        try {
-            if (Build.VERSION.SDK_INT >= 30) {
-                Intent i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:" + getContext().getPackageName()));
-                getActivity().startActivity(i);
-            } else {
-                ActivityCompat.requestPermissions(getActivity(),
-                        new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                                android.Manifest.permission.READ_EXTERNAL_STORAGE}, 7);
+        getActivity().runOnUiThread(() -> {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                Uri.parse("package:" + getContext().getPackageName()));
+                        getActivity().startActivity(i);
+                    } catch (Exception e) {
+                        getActivity().startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                    }
+                } else {
+                    ActivityCompat.requestPermissions(getActivity(),
+                            new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                                    android.Manifest.permission.READ_EXTERNAL_STORAGE}, 7);
+                }
+            } catch (Exception ignored) {
             }
-            call.resolve();
-        } catch (Exception e) {
-            call.reject(String.valueOf(e.getMessage()));
-        }
+        });
+        call.resolve();
+    }
+
+    /** Buka halaman Info aplikasi (untuk kasus izin sudah ditolak permanen). */
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getContext().getPackageName())));
+            } catch (Exception ignored) {
+            }
+        });
+        call.resolve();
     }
 
     @PluginMethod

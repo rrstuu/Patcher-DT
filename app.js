@@ -385,6 +385,7 @@
         gate.hidden = false;
       };
       $("gateBtn").addEventListener("click", async function(){ try{ await D0.requestAccess(); }catch(e){} });
+      $("gateSet").addEventListener("click", async function(){ try{ await D0.openSettings(); }catch(e){} });
       chk(); tm = setInterval(chk, 1200);
     }
   }

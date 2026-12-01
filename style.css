@@ -56,5 +56,6 @@ td input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
 .pct{font-size:2rem;font-weight:800;color:var(--ac);margin-bottom:6px}
 #gate{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px;text-align:center}
 #gate[hidden]{display:none}#gate h2{margin:0;font-size:1.35rem}#gate p{margin:0;color:var(--mu);max-width:420px}#gate .go{max-width:420px}
+.lnk{background:none;border:0;color:var(--ac);font:600 .95rem system-ui;padding:10px 14px;cursor:pointer}
 .gic{width:84px;height:84px;border-radius:26px;background:var(--sf);border:1px solid var(--ln);color:var(--ac);display:grid;place-items:center}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
