@@ -288,6 +288,7 @@
         }
         res.innerHTML = '<p class="ok"><b>Tersimpan</b> di Documents/DT-Patcher/' + esc(img.file.name) + " (" + fmt(blob.size) + "). " + keys.length + " file diganti.</p>" + (kept ? '<p class="small">File lama dengan nama yang sama disimpan sebagai ' + esc(kept) + ".</p>" : "");
         res.hidden = false; btn.disabled = false;
+        addReset();
         return;
       }
       resultUrl = URL.createObjectURL(blob);
@@ -297,6 +298,7 @@
         '<p class="small">Kalau unduhan tidak mulai, tekan dan tahan tombol di atas, lalu pilih simpan.</p>' +
         (window.showSaveFilePicker ? '<button type="button" class="go" id="saveAs" style="margin-top:10px">Simpan sebagai...</button>' : '');
       res.hidden = false;
+      addReset();
       if(window.showSaveFilePicker) $("saveAs").addEventListener("click", async function(){
         try{
           var h = await window.showSaveFilePicker({suggestedName: img.file.name});
@@ -311,12 +313,27 @@
     btn.disabled = false;
   });
   /* ---------- tampilan: langkah, izin, lembar progres ---------- */
+  document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  document.addEventListener("selectstart", function(e){ if(!/^(INPUT|TEXTAREA)$/.test(e.target.nodeName || (e.target.parentNode && e.target.parentNode.nodeName) || "")) e.preventDefault(); });
   var step = 1, lastImg = null;
   function go(n){
     if(n >= 2 && !img) n = 1;
     if(n >= 3 && !(items.length && img)) n = 2;
     step = n; document.body.setAttribute("data-step", n);
     ui();
+  }
+  function resetAll(){
+    img = null; items = []; fh = null; overOK = false;
+    $("imgInput").value = ""; $("binInput").value = "";
+    $("imgInfo").hidden = true; $("binInfo").hidden = true;
+    refresh(); setupSave(); go(1);
+    window.scrollTo(0, 0);
+  }
+  function addReset(){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "go"; b.id = "resetBtn"; b.textContent = "Kembali ke menu awal";
+    b.addEventListener("click", resetAll);
+    $("result").appendChild(b);
   }
   function ui(){
     var okImg = !!img, okBin = items.length > 0;
@@ -330,9 +347,9 @@
     $("p3empty").hidden = !$("buildSec").hidden;
     document.querySelectorAll(".pill").forEach(function(p){
       var s = +p.dataset.s;
-      p.disabled = (s === 2 && !okImg) || (s === 3 && !(okImg && okBin));
+      p.disabled = s < step || (s === 2 && !okImg) || (s === 3 && !(okImg && okBin));
       p.classList.toggle("on", s === step);
-      p.classList.toggle("done", s < step && !p.disabled);
+      p.classList.toggle("done", s < step);
     });
     if(img !== lastImg){ lastImg = img; if(img && step === 1) go(2); }
   }
