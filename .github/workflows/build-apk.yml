@@ -47,7 +47,9 @@ jobs:
           npx cap add android
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's/<application/<application android:requestLegacyExternalStorage="true"/' $M
-          sed -i 's#</manifest>#<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/></manifest>#' $M
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/></manifest>#' $M
+          grep -q "WRITE_EXTERNAL_STORAGE" $M || { echo "::error::Izin penyimpanan gagal ditambahkan ke manifest"; exit 1; }
+          grep -o 'uses-permission[^/]*' $M || true
           sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "1.${{ github.run_number }}"/' android/app/build.gradle
           D=android/app/src/main/java/com/dtpatcher/app
           mkdir -p $D
