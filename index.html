@@ -3,51 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1511">
+<meta name="theme-color" content="#0a0f1a">
 <title>DT Patcher</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-step="1">
+
+<div id="gate" hidden>
+  <div class="gic"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+  <h2>Izin penyimpanan diperlukan</h2>
+  <p>Agar hasil bisa disimpan di Documents/DT-Patcher, aktifkan izin <b>Akses semua file</b> untuk DT Patcher. Setelah diaktifkan, kembali ke aplikasi ini.</p>
+  <button class="go" id="gateBtn">Berikan izin</button>
+  <p class="by">by <b>rrstu</b></p>
+</div>
+
 <header class="top">
   <div class="logo">DT</div>
-  <div><h1>DT Patcher</h1><p>Ganti isi file game (.img)</p></div>
+  <div class="ttl"><h1>DT Patcher</h1><p id="subName">by rrstu</p></div>
 </header>
+
+<nav class="steps">
+  <button class="pill on" data-s="1"><i>1</i>File</button>
+  <button class="pill" data-s="2" disabled><i>2</i>Ganti</button>
+  <button class="pill" data-s="3" disabled><i>3</i>Patch</button>
+</nav>
+
 <main>
-  <section class="card">
-    <div class="st"><i>1</i><div><h2>Pilih IMG</h2>
-      <p class="hint">Pilih salah satu IMG anda</p></div></div>
-    <label class="file" id="pickLbl"><input type="file" id="imgInput"><b id="pickTxt">Buka File IMG</b></label>
+  <section class="pane" data-p="1">
+    <div class="fcard">
+      <div class="fic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>
+      <div class="fx"><b id="fName">Belum ada file</b><small id="fMeta">Pilih file .img yang asli</small></div>
+      <label class="btn2" id="pickLbl"><input type="file" id="imgInput"><span id="pickTxt">Buka File IMG</span></label>
+    </div>
     <p class="info" id="imgInfo" hidden></p>
+    <h4 class="lbl">Petunjuk</h4>
+    <p class="hint">Pilih salah satu IMG anda</p>
     <p class="small" id="fsNote"></p>
   </section>
 
-  <section class="card">
-    <div class="st"><i>2</i><div><h2>Pilih file .bin</h2>
-      <p class="hint">File .bin adalah isi pengganti. Boleh pilih banyak sekaligus. Angka di nama file adalah nomor yang diganti. Contoh: unnamed_292_1.bin mengganti nomor 292.</p></div></div>
-    <label class="file"><input type="file" id="binInput" multiple><b>Pilih file .bin</b><small>Boleh lebih dari satu</small></label>
+  <section class="pane" data-p="2">
+    <div class="fcard">
+      <div class="fic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg></div>
+      <div class="fx"><b>File pengganti (.bin)</b><small id="binMeta">Belum ada file dipilih</small></div>
+      <label class="btn2"><input type="file" id="binInput" multiple><span>Pilih</span></label>
+    </div>
+    <p class="hint">File .bin adalah isi pengganti. Boleh pilih banyak sekaligus. Angka di nama file adalah nomor yang diganti. Contoh: unnamed_292_1.bin mengganti nomor 292.</p>
     <p class="info" id="binInfo" hidden></p>
+    <div id="listSec" hidden>
+      <h4 class="lbl">Cek daftar</h4>
+      <p class="hint">Pastikan angka di kotak Nomor sudah benar. Hilangkan centang kalau file tidak mau dipakai.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Pakai</th><th>File</th><th>Nomor</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div class="note" id="dupNote" hidden></div>
+    </div>
+    <button class="go" id="toPatch" disabled>Lanjut ke Patch</button>
   </section>
 
-  <section class="card" id="listSec" hidden>
-    <div class="st"><i>3</i><div><h2>Cek daftar</h2>
-      <p class="hint">Pastikan angka di kotak Nomor sudah benar. Hilangkan centang kalau file tidak mau dipakai.</p></div></div>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Pakai</th><th>File</th><th>Nomor</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table></div>
-    <div class="note" id="dupNote" hidden></div>
+  <section class="pane" data-p="3">
+    <p class="empty" id="p3empty">Pilih file IMG dan file .bin dulu.</p>
+    <div id="buildSec" hidden>
+      <div class="fcard"><div class="fx"><b>Siap membuat file baru</b><small id="buildHint"></small></div></div>
+      <button class="go" id="buildBtn" disabled>Buat file baru</button>
+      <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+      <div class="result" id="result" hidden></div>
+    </div>
   </section>
 
-  <section class="card" id="buildSec" hidden>
-    <div class="st"><i>4</i><div><h2>Buat file baru</h2>
-      <p class="hint" id="buildHint"></p></div></div>
-    <button class="go" id="buildBtn" disabled>Buat file baru</button>
-    <div class="bar" id="bar" hidden><i id="barFill"></i></div>
-    <div class="result" id="result" hidden></div>
-  </section>
-
+  <p class="by">Dibuat oleh <b>rrstu</b></p>
   <p class="small foot">Semua proses terjadi di HP Anda. Tidak ada data yang dikirim ke internet. File yang tidak dipilih tidak berubah.</p>
 </main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sh">
+    <span class="grab"></span>
+    <div class="ring"></div>
+    <h3 id="shT">Menulis file</h3>
+    <p id="shS">Membangun arsip baru</p>
+    <div class="bar2"><i id="shBar"></i></div>
+    <div class="pct" id="shP">0%</div>
+    <p class="small">Jangan tutup aplikasi sampai selesai.</p>
+  </div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 (function(){
   "use strict";
-  try{var P=window.Capacitor&&Capacitor.Plugins;if(P&&P.StatusBar){P.StatusBar.setBackgroundColor({color:"#0b1511"});P.StatusBar.setStyle({style:"DARK"})}}catch(e){}
+  try{var P=window.Capacitor&&Capacitor.Plugins;if(P&&P.StatusBar){P.StatusBar.setBackgroundColor({color:"#0a0f1a"});P.StatusBar.setStyle({style:"DARK"})}}catch(e){}
   var $ = function(id){return document.getElementById(id)};
   var ALIGN = 0x800;
   var img = null;          // {file, n, ents:[{o,s}], headerEnd, trailerOff, lastOff}
@@ -183,6 +183,7 @@
       ? usable.length + " file akan mengganti nomor: " + usable.map(function(it){return it.idx}).sort(function(a,b){return a-b}).join(", ") + "."
       : "Belum ada file yang bisa dipakai. Cek nomor dan centang di daftar.";
     clearResult();
+    ui();
   }
 
   function clearResult(){
@@ -309,5 +310,67 @@
     }
     btn.disabled = false;
   });
+  /* ---------- tampilan: langkah, izin, lembar progres ---------- */
+  var step = 1, lastImg = null;
+  function go(n){
+    if(n >= 2 && !img) n = 1;
+    if(n >= 3 && !(items.length && img)) n = 2;
+    step = n; document.body.setAttribute("data-step", n);
+    ui();
+  }
+  function ui(){
+    var okImg = !!img, okBin = items.length > 0;
+    if(!okImg && step > 1){ step = 1; document.body.setAttribute("data-step", 1); }
+    $("fName").textContent = okImg ? img.file.name : "Belum ada file";
+    $("fMeta").textContent = okImg ? fmt(img.file.size) + " \u00b7 " + img.n.toLocaleString("id-ID") + " entri" : "Pilih file .img yang asli";
+    $("subName").textContent = "by rrstu" + (okImg ? " \u00b7 " + img.file.name : "");
+    $("pickTxt").textContent = okImg ? "Ganti" : "Buka File IMG";
+    $("binMeta").textContent = okBin ? items.length + " file dipilih" : "Belum ada file dipilih";
+    $("toPatch").disabled = !(okImg && okBin);
+    $("p3empty").hidden = !$("buildSec").hidden;
+    document.querySelectorAll(".pill").forEach(function(p){
+      var s = +p.dataset.s;
+      p.disabled = (s === 2 && !okImg) || (s === 3 && !(okImg && okBin));
+      p.classList.toggle("on", s === step);
+      p.classList.toggle("done", s < step && !p.disabled);
+    });
+    if(img !== lastImg){ lastImg = img; if(img && step === 1) go(2); }
+  }
+  document.querySelectorAll(".pill").forEach(function(p){ p.addEventListener("click", function(){ go(+p.dataset.s); }); });
+  $("toPatch").addEventListener("click", function(){ go(3); });
+
+  var sh = $("sheet"), phase = 1, lastP = 0;
+  function sheetUpdate(){
+    var show = !$("bar").hidden && $("result").hidden;
+    sh.hidden = !show;
+    if(!show){ phase = 1; lastP = 0; return; }
+    var p = parseInt($("barFill").style.width) || 0;
+    if(p < lastP - 40) phase = 2;
+    lastP = p;
+    $("shT").textContent = "Menulis " + (img ? img.file.name : "file");
+    $("shS").textContent = phase === 1 ? "Membangun arsip baru" : "Menyimpan ke Documents/DT-Patcher";
+    $("shP").textContent = p + "%"; $("shBar").style.width = p + "%";
+  }
+  var mo = new MutationObserver(sheetUpdate);
+  mo.observe($("bar"), {attributes:true, attributeFilter:["hidden"]});
+  mo.observe($("result"), {attributes:true, attributeFilter:["hidden"]});
+  mo.observe($("barFill"), {attributes:true, attributeFilter:["style"]});
+
+  if(APP){
+    var gate = $("gate"), D0 = Capacitor.Plugins.DatFiles, tm = null;
+    if(D0){
+      gate.hidden = false;
+      var chk = async function(){
+        try{
+          var a = await D0.access();
+          if(a.granted){ gate.hidden = true; if(tm){ clearInterval(tm); tm = null; } return; }
+        }catch(e){}
+        gate.hidden = false;
+      };
+      $("gateBtn").addEventListener("click", async function(){ try{ await D0.requestAccess(); }catch(e){} });
+      chk(); tm = setInterval(chk, 1200);
+    }
+  }
+  ui();
   setupSave();
 })();
