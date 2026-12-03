@@ -1,5 +1,17 @@
 package com.dtpatcher.app;
 
+import android.app.Activity;
+import android.content.ContentResolver;
+import android.database.Cursor;
+import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -231,6 +243,175 @@ public class FilePlugin extends Plugin {
             File to = res(call.getString("to"));
             if (to.exists() && !to.delete()) throw new Exception("Gagal menimpa file lama");
             if (!from.renameTo(to)) throw new Exception("Gagal mengganti nama file");
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** Pemilih file Android (SAF). Isi file tidak dibaca ke JavaScript, hanya URI-nya yang dikembalikan. */
+    @PluginMethod
+    public void pickImage(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(call, intent, "pickResult");
+    }
+
+    @ActivityCallback
+    private void pickResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            JSObject c = new JSObject();
+            c.put("canceled", true);
+            call.resolve(c);
+            return;
+        }
+        try {
+            Uri uri = result.getData().getData();
+            ContentResolver cr = getContext().getContentResolver();
+            String name = "file.img";
+            long size = -1;
+            Cursor cur = cr.query(uri, null, null, null, null);
+            if (cur != null) {
+                try {
+                    if (cur.moveToFirst()) {
+                        int ni = cur.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        int si = cur.getColumnIndex(OpenableColumns.SIZE);
+                        if (ni >= 0 && !cur.isNull(ni)) name = cur.getString(ni);
+                        if (si >= 0 && !cur.isNull(si)) size = cur.getLong(si);
+                    }
+                } finally {
+                    cur.close();
+                }
+            }
+            if (size < 0) {
+                ParcelFileDescriptor p = cr.openFileDescriptor(uri, "r");
+                try {
+                    size = p.getStatSize();
+                } finally {
+                    p.close();
+                }
+            }
+            JSObject o = new JSObject();
+            o.put("uri", uri.toString());
+            o.put("name", name);
+            o.put("size", size);
+            call.resolve(o);
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** Baca sepotong kecil dari file yang dipilih (untuk membaca tabel isi image). */
+    @PluginMethod
+    public void readRange(PluginCall call) {
+        try {
+            Uri uri = Uri.parse(call.getString("uri"));
+            long off = call.getData().getLong("offset");
+            int len = call.getData().getInt("length");
+            ByteBuffer bb = ByteBuffer.allocate(len);
+            ParcelFileDescriptor pfd = getContext().getContentResolver().openFileDescriptor(uri, "r");
+            try {
+                FileChannel ch = new FileInputStream(pfd.getFileDescriptor()).getChannel();
+                long pos = off;
+                while (bb.hasRemaining()) {
+                    int r = ch.read(bb, pos);
+                    if (r <= 0) break;
+                    pos += r;
+                }
+            } finally {
+                pfd.close();
+            }
+            JSObject o = new JSObject();
+            o.put("data", Base64.encodeToString(bb.array(), 0, bb.position(), Base64.NO_WRAP));
+            call.resolve(o);
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    private void copyRange(FileChannel in, long pos, long len, FileChannel out) throws IOException {
+        long done = 0;
+        while (done < len) {
+            long n = in.transferTo(pos + done, len - done, out);
+            if (n <= 0) {
+                ByteBuffer bb = ByteBuffer.allocateDirect(1 << 20);
+                while (done < len) {
+                    bb.clear();
+                    if (len - done < bb.capacity()) bb.limit((int) (len - done));
+                    int r = in.read(bb, pos + done);
+                    if (r <= 0) throw new IOException("Data sumber tidak lengkap");
+                    bb.flip();
+                    while (bb.hasRemaining()) out.write(bb);
+                    done += r;
+                }
+                return;
+            }
+            done += n;
+        }
+    }
+
+    /**
+     * Rakit image baru langsung di sisi native: potongan dari file asli (k="i"),
+     * dari file data pengganti (k="p"), atau nol (k="z"). Tidak ada data besar yang lewat JavaScript.
+     */
+    @PluginMethod
+    public void assemble(PluginCall call) {
+        try {
+            Uri uri = Uri.parse(call.getString("uri"));
+            File patch = res(call.getString("patch"));
+            File outF = res(call.getString("out"));
+            JSONArray segs = call.getData().getJSONArray("segments");
+            File p = outF.getParentFile();
+            if (p != null && !p.exists()) p.mkdirs();
+            long total = 0;
+            for (int i = 0; i < segs.length(); i++) total += segs.getJSONObject(i).getLong("l");
+            ParcelFileDescriptor pfd = getContext().getContentResolver().openFileDescriptor(uri, "r");
+            FileInputStream srcIn = new FileInputStream(pfd.getFileDescriptor());
+            FileInputStream patIn = new FileInputStream(patch);
+            FileOutputStream fos = new FileOutputStream(outF, false);
+            try {
+                FileChannel src = srcIn.getChannel();
+                FileChannel pat = patIn.getChannel();
+                FileChannel dst = fos.getChannel();
+                ByteBuffer zeros = ByteBuffer.allocate(1 << 16);
+                long done = 0;
+                int lastPct = -1;
+                for (int i = 0; i < segs.length(); i++) {
+                    JSONObject s = segs.getJSONObject(i);
+                    String k = s.getString("k");
+                    long l = s.getLong("l");
+                    if (k.equals("i")) {
+                        copyRange(src, s.getLong("o"), l, dst);
+                    } else if (k.equals("p")) {
+                        copyRange(pat, s.getLong("o"), l, dst);
+                    } else {
+                        long left = l;
+                        while (left > 0) {
+                            zeros.clear();
+                            if (left < zeros.capacity()) zeros.limit((int) left);
+                            int w = zeros.remaining();
+                            while (zeros.hasRemaining()) dst.write(zeros);
+                            left -= w;
+                        }
+                    }
+                    done += l;
+                    int pct = total > 0 ? (int) (done * 100 / total) : 100;
+                    if (pct != lastPct) {
+                        lastPct = pct;
+                        JSObject ev = new JSObject();
+                        ev.put("p", pct);
+                        notifyListeners("progress", ev);
+                    }
+                }
+                dst.force(false);
+            } finally {
+                try { fos.close(); } catch (Exception ignored) { }
+                try { patIn.close(); } catch (Exception ignored) { }
+                try { srcIn.close(); } catch (Exception ignored) { }
+                try { pfd.close(); } catch (Exception ignored) { }
+            }
             call.resolve();
         } catch (Exception e) {
             call.reject(String.valueOf(e.getMessage()));

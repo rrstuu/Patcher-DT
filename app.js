@@ -17,6 +17,18 @@
   function esc(s){
     var d=document.createElement("div"); d.textContent=s; return d.innerHTML;
   }
+  function b64ToBuf(s){ var bin = atob(s), u = new Uint8Array(bin.length); for(var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  /* File yang dipilih lewat pemilih file Android: isinya tidak dibaca ke JavaScript, hanya dirujuk lewat URI */
+  function NativeFile(uri, name, size){ this.uri = uri; this.name = name; this.size = size; this.nat = true; }
+  NativeFile.prototype.slice = function(a, b){
+    var self = this;
+    a = Math.max(0, a || 0); b = (b === undefined) ? self.size : Math.min(b, self.size);
+    var len = Math.max(0, b - a);
+    return {nat:true, o:a, l:len, size:len, arrayBuffer: async function(){
+      var r = await Capacitor.Plugins.DatFiles.readRange({uri:self.uri, offset:a, length:len});
+      return b64ToBuf(r.data);
+    }};
+  };
   function readSlice(file, a, b){
     return file.slice(a,b).arrayBuffer();
   }
@@ -37,6 +49,20 @@
     if(img) refresh();
   }
   $("imgInput").addEventListener("change", function(e){ fh = null; setupSave(); loadImg(e.target.files[0]); });
+  var NATIVE_PICK = APP && Capacitor.Plugins.DatFiles && typeof Capacitor.Plugins.DatFiles.pickImage === "function";
+  $("pickLbl").addEventListener("click", async function(e){
+    if(!NATIVE_PICK) return;
+    e.preventDefault();
+    try{
+      var r = await Capacitor.Plugins.DatFiles.pickImage();
+      if(!r || r.canceled) return;
+      fh = null; setupSave();
+      loadImg(new NativeFile(r.uri, r.name, r.size));
+    }catch(err){
+      var info = $("imgInfo"); info.hidden = false; info.className = "info bad";
+      info.textContent = "File .img tidak bisa dibuka. " + (err && err.message || err);
+    }
+  });
   async function loadImg(f){
     var info = $("imgInfo");
     img = null; refresh();
@@ -208,6 +234,8 @@
       var headerBuf = new Uint8Array(await readSlice(img.file, 0, img.headerEnd));
       var dv = new DataView(headerBuf.buffer);
       var parts = [headerBuf];
+      var NI = !!img.file.nat, plan = [], patchParts = [], patchPos = 0;
+      if(NI){ patchParts.push(headerBuf); plan.push({k:"p", o:0, l:headerBuf.length}); patchPos = headerBuf.length; }
       var zeros = new Uint8Array(ALIGN);
       var pos = img.headerEnd;
       var lastNewOff = pos;
@@ -223,10 +251,16 @@
         dv.setUint32(8+8*i, pos, true);
         dv.setUint32(12+8*i, size, true);
         if(i === img.n-1) lastNewOff = pos;
-        if(size){ parts.push(src); }
+        if(size){
+          parts.push(src);
+          if(NI){
+            if(src.nat) plan.push({k:"i", o:src.o, l:size});
+            else { plan.push({k:"p", o:patchPos, l:size}); patchParts.push(src); patchPos += size; }
+          }
+        }
         pos += size;
         var pad = (ALIGN - (pos % ALIGN)) % ALIGN;
-        if(pad){ parts.push(zeros.subarray(0,pad)); pos += pad; }
+        if(pad){ parts.push(zeros.subarray(0,pad)); pos += pad; if(NI) plan.push({k:"z", l:pad}); }
         if(i % 50 === 0){
           fill.style.width = Math.round(i/img.n*100) + "%";
           await new Promise(function(r){setTimeout(r,0)});
@@ -247,8 +281,52 @@
       }
 
       fill.style.width = "100%";
-      var blob = new Blob(parts, {type:"application/octet-stream"});
+      var blob = NI ? {size:pos} : new Blob(parts, {type:"application/octet-stream"});
       var keys = Object.keys(repl).map(Number).sort(function(a,b){return a-b});
+      if(NI){
+        var D3 = Capacitor.Plugins.DatFiles, acc3 = await D3.access();
+        if(!acc3.granted){
+          if(confirm("Aplikasi butuh izin 'Akses semua file' supaya bisa menyimpan hasil di Documents/DT-Patcher. Buka pengaturan sekarang?")) await D3.requestAccess();
+          throw new Error("Izin belum aktif. Nyalakan izin itu, kembali ke aplikasi, lalu tekan tombol Buat lagi.");
+        }
+        var nm2 = img.file.name, tmp2 = ".tmp-" + nm2, pt2 = ".tmp-patch-" + nm2, kept2 = "", t1 = Date.now();
+        var pb = new Blob(patchParts), PN = pb.size, CH2 = 6*1048576;
+        var rd2 = function(o){
+          return new Promise(function(ok, no){
+            var r = new FileReader();
+            r.onload = function(){ var s = r.result; ok(s.slice(s.indexOf(",") + 1)); };
+            r.onerror = function(){ no(r.error || new Error("Gagal membaca data")); };
+            r.readAsDataURL(pb.slice(o, o + CH2));
+          });
+        };
+        fill.style.width = "0%";
+        if(!PN) await D3.write({path:pt2, data:"", append:false});
+        var nx = PN ? rd2(0) : null;
+        for(var o3 = 0; o3 < PN; o3 += CH2){
+          var dt = await nx, o4 = o3 + CH2;
+          nx = o4 < PN ? rd2(o4) : null;
+          await D3.write({path:pt2, data:dt, append:o3 > 0});
+          fill.style.width = Math.round(Math.min(o4, PN) / PN * 20) + "%";
+        }
+        var hd = await D3.addListener("progress", function(ev){ fill.style.width = Math.round(20 + ev.p * 0.8) + "%"; });
+        try{
+          await D3.assemble({uri:img.file.uri, patch:pt2, out:tmp2, segments:plan});
+        } finally {
+          try{ hd.remove(); }catch(e){}
+          try{ await D3.remove({path:pt2}); }catch(e){}
+        }
+        if((await D3.stat({path:nm2})).exists){
+          var d5 = new Date(), p5 = function(v){return String(v).padStart(2,"0")};
+          kept2 = nm2.replace(/(\.[^.]*)?$/, function(x){return "_" + d5.getFullYear() + p5(d5.getMonth()+1) + p5(d5.getDate()) + "-" + p5(d5.getHours()) + p5(d5.getMinutes()) + p5(d5.getSeconds()) + (x||"")});
+          await D3.rename({from:nm2, to:kept2});
+        }
+        await D3.rename({from:tmp2, to:nm2});
+        fill.style.width = "100%";
+        res.innerHTML = '<p class="ok"><b>Tersimpan</b> di Documents/DT-Patcher/' + esc(nm2) + " (" + fmt(pos) + ", " + ((Date.now() - t1) / 1000).toFixed(1).replace(".", ",") + " dtk). " + keys.length + " file diganti.</p>" + (kept2 ? '<p class="small">File lama dengan nama yang sama disimpan sebagai ' + esc(kept2) + ".</p>" : "");
+        res.hidden = false; btn.disabled = false;
+        addReset();
+        return;
+      }
       if(fh){
         if(!overOK){
           if(!confirm("File " + img.file.name + " akan ditimpa dan tidak bisa dikembalikan. Lanjutkan?")){
