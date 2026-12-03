@@ -272,21 +272,32 @@
           if(confirm("Aplikasi butuh izin 'Akses semua file' supaya bisa menyimpan hasil di Documents/DT-Patcher. Buka pengaturan sekarang?")) await D.requestAccess();
           throw new Error("Izin belum aktif. Nyalakan izin itu, kembali ke aplikasi, lalu tekan tombol Buat lagi.");
         }
-        var CH = 3*524288, path = img.file.name, kept = "";
-        if((await D.stat({path:path})).exists){
-          var d = new Date(), p2 = function(n){return String(n).padStart(2,"0")};
-          kept = path.replace(/(\.[^.]*)?$/, function(x){return "_" + d.getFullYear() + p2(d.getMonth()+1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + (x||"")});
-          await D.copy({from:path, to:kept});
-        }
+        var CH = 6*1048576, n = blob.size, path = img.file.name, tmp = ".tmp-" + path, kept = "", t0 = Date.now();
+        var rd = function(o){
+          return new Promise(function(ok, no){
+            var r = new FileReader();
+            r.onload = function(){ var s = r.result; ok(s.slice(s.indexOf(",") + 1)); };
+            r.onerror = function(){ no(r.error || new Error("Gagal membaca data")); };
+            r.readAsDataURL(blob.slice(o, o + CH));
+          });
+        };
         fill.style.width = "0%";
-        if(!blob.size) await D.write({path:path, data:"", append:false});
-        for(var o=0; o<blob.size; o+=CH){
-          var u8 = new Uint8Array(await blob.slice(o, o+CH).arrayBuffer()), bin = "";
-          for(var q=0; q<u8.length; q+=0x8000) bin += String.fromCharCode.apply(null, u8.subarray(q, q+0x8000));
-          await D.write({path:path, data:btoa(bin), append:o>0});
-          fill.style.width = Math.round(Math.min(o+CH, blob.size)/blob.size*100) + "%";
+        if(!n) await D.write({path:tmp, data:"", append:false});
+        var next = n ? rd(0) : null;
+        for(var o = 0; o < n; o += CH){
+          var data = await next, o2 = o + CH;
+          next = o2 < n ? rd(o2) : null;
+          await D.write({path:tmp, data:data, append:o > 0});
+          fill.style.width = Math.round(Math.min(o2, n) / n * 100) + "%";
         }
-        res.innerHTML = '<p class="ok"><b>Tersimpan</b> di Documents/DT-Patcher/' + esc(img.file.name) + " (" + fmt(blob.size) + "). " + keys.length + " file diganti.</p>" + (kept ? '<p class="small">File lama dengan nama yang sama disimpan sebagai ' + esc(kept) + ".</p>" : "");
+        if((await D.stat({path:path})).exists){
+          var d = new Date(), p2 = function(v){return String(v).padStart(2,"0")};
+          kept = path.replace(/(\.[^.]*)?$/, function(x){return "_" + d.getFullYear() + p2(d.getMonth()+1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + (x||"")});
+          await D.rename({from:path, to:kept});
+        }
+        await D.rename({from:tmp, to:path});
+        fill.style.width = "100%";
+        res.innerHTML = '<p class="ok"><b>Tersimpan</b> di Documents/DT-Patcher/' + esc(img.file.name) + " (" + fmt(blob.size) + ", " + ((Date.now() - t0) / 1000).toFixed(1).replace(".", ",") + " dtk). " + keys.length + " file diganti.</p>" + (kept ? '<p class="small">File lama dengan nama yang sama disimpan sebagai ' + esc(kept) + ".</p>" : "");
         res.hidden = false; btn.disabled = false;
         addReset();
         return;

@@ -223,6 +223,20 @@ public class FilePlugin extends Plugin {
         }
     }
 
+    /** Ganti nama / pindahkan file (menimpa tujuan). Instan, tanpa menyalin isi file. */
+    @PluginMethod
+    public void rename(PluginCall call) {
+        try {
+            File from = res(call.getString("from"));
+            File to = res(call.getString("to"));
+            if (to.exists() && !to.delete()) throw new Exception("Gagal menimpa file lama");
+            if (!from.renameTo(to)) throw new Exception("Gagal mengganti nama file");
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
     /** Salin ke folder cache agar bisa dibagikan lewat Share. */
     @PluginMethod
     public void toCache(PluginCall call) {
