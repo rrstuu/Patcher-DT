@@ -91,7 +91,23 @@
     refresh();
   }
 
-  /* ---------- baca file .bin ---------- */
+  /* Cek berkas ADX (audio CRI): awalan 0x8000 dan tulisan "(c)CRI" tepat sebelum nama/ukuran bagian header */
+  async function readAdx(f, b){
+    if(b[0] !== 0x80 || b[1] !== 0x00) return null;
+    var co = (b[2] << 8) | b[3];
+    if(co < 6 || co + 4 > f.size) return null;
+    var tag = new Uint8Array(await readSlice(f, co - 2, co + 4));
+    if(String.fromCharCode.apply(null, tag) !== "(c)CRI") return null;
+    var ch = b[7], rate = ((b[8] << 24) | (b[9] << 16) | (b[10] << 8) | b[11]) >>> 0;
+    var smp = ((b[12] << 24) | (b[13] << 16) | (b[14] << 8) | b[15]) >>> 0;
+    var txt = "ADX";
+    if(rate) txt += " " + (rate / 1000).toString().replace(".", ",") + " kHz";
+    txt += ch === 1 ? ", mono" : (ch === 2 ? ", stereo" : ", " + ch + " kanal");
+    if(rate && smp) txt += ", " + (smp / rate).toFixed(1).replace(".", ",") + " dtk";
+    return txt;
+  }
+
+  /* ---------- baca file pengganti (.bin / .adx) ---------- */
   $("binInput").addEventListener("change", async function(e){
     var files = Array.prototype.slice.call(e.target.files);
     var info = $("binInfo");
@@ -99,14 +115,15 @@
     if(!files.length){ info.hidden = true; refresh(); return; }
     info.hidden = false;
     info.className = "info";
-    info.textContent = files.length + " file .bin dipilih.";
+    info.textContent = files.length + " file pengganti dipilih.";
     for(var k=0;k<files.length;k++){
       var f = files[k];
       var m = f.name.match(/unnamed[\s_-]*(\d+)/i) || f.name.match(/(\d+)/);
-      var it = {file:f, idx: m ? parseInt(m[1],10) : -1, use:true, wesys:false, order:k};
+      var it = {file:f, idx: m ? parseInt(m[1],10) : -1, use:true, wesys:false, adx:null, order:k};
       try{
         var b = new Uint8Array(await readSlice(f,0,16));
         it.wesys = String.fromCharCode(b[3],b[4],b[5],b[6],b[7]) === "WESYS";
+        if(!it.wesys) it.adx = await readAdx(f, b);
       }catch(_){}
       items.push(it);
     }
@@ -180,6 +197,7 @@
       var st = [];
       if(!inRange && img) st.push('<span class="bad">Nomor tidak ada</span>');
       else if(it.wesys) st.push('<span class="ok">Format sesuai</span>');
+      else if(it.adx) st.push('<span class="ok">Format ADX sesuai (' + it.adx.replace(/^ADX,? ?/, "") + ')</span>');
       else st.push('<span class="bad">Format tidak sesuai</span>');
       if(!it.use) st.push("tidak dipakai");
       var sub = document.createElement("div"); sub.className = "sub";
@@ -340,7 +358,7 @@
         var nm = img.file.name, sz = blob.size;
         items = []; $("binInput").value = ""; $("binInfo").hidden = true;
         await loadImg(await fh.getFile());
-        res.innerHTML = '<p class="ok"><b>Tersimpan</b> langsung ke ' + esc(nm) + " (" + fmt(sz) + "). " + keys.length + " file diganti. Silakan pilih file .bin berikutnya.</p>";
+        res.innerHTML = '<p class="ok"><b>Tersimpan</b> langsung ke ' + esc(nm) + " (" + fmt(sz) + "). " + keys.length + " file diganti. Silakan pilih file pengganti berikutnya.</p>";
         res.hidden = false;
         return;
       }

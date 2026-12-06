@@ -45,10 +45,10 @@
   <section class="pane" data-p="2">
     <div class="fcard">
       <div class="fic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg></div>
-      <div class="fx"><b>File pengganti (.bin)</b><small id="binMeta">Belum ada file dipilih</small></div>
+      <div class="fx"><b>File pengganti (.bin / .adx)</b><small id="binMeta">Belum ada file dipilih</small></div>
       <label class="btn2"><input type="file" id="binInput" multiple><span>Pilih</span></label>
     </div>
-    <p class="hint">File .bin adalah isi pengganti. Boleh pilih banyak sekaligus. Angka di nama file adalah nomor yang diganti. Contoh: unnamed_292_1.bin mengganti nomor 292.</p>
+    <p class="hint">File .bin atau .adx adalah isi pengganti. Boleh pilih banyak sekaligus, dan boleh dicampur. Angka di nama file adalah nomor yang diganti. Contoh: unnamed_292_1.bin atau unnamed_1094.adx mengganti nomor 292 atau 1094.</p>
     <p class="info" id="binInfo" hidden></p>
     <div id="listSec" hidden>
       <h4 class="lbl">Cek daftar</h4>
@@ -63,7 +63,7 @@
   </section>
 
   <section class="pane" data-p="3">
-    <p class="empty" id="p3empty">Pilih file IMG dan file .bin dulu.</p>
+    <p class="empty" id="p3empty">Pilih file IMG dan file pengganti dulu.</p>
     <div id="buildSec" hidden>
       <div class="fcard"><div class="fx"><b>Siap membuat file baru</b><small id="buildHint"></small></div></div>
       <button class="go" id="buildBtn" disabled>Buat file baru</button>
