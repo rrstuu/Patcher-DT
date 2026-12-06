@@ -423,6 +423,7 @@
   document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
   document.addEventListener("selectstart", function(e){ if(!/^(INPUT|TEXTAREA)$/.test(e.target.nodeName || (e.target.parentNode && e.target.parentNode.nodeName) || "")) e.preventDefault(); });
   var step = 1, lastImg = null;
+  var mode = "patch", U = {imgRef:null, rows:[], q:"", shown:100};
   function go(n){
     if(n >= 2 && !img) n = 1;
     if(n >= 3 && !(items.length && img)) n = 2;
@@ -459,6 +460,7 @@
       p.classList.toggle("done", s < step);
     });
     if(img !== lastImg){ lastImg = img; if(img && step === 1) go(2); }
+    uiUnpack().catch(function(){});
   }
   document.querySelectorAll(".pill").forEach(function(p){ p.addEventListener("click", function(){ go(+p.dataset.s); }); });
   $("toPatch").addEventListener("click", function(){ go(3); });
@@ -479,6 +481,139 @@
   mo.observe($("bar"), {attributes:true, attributeFilter:["hidden"]});
   mo.observe($("result"), {attributes:true, attributeFilter:["hidden"]});
   mo.observe($("barFill"), {attributes:true, attributeFilter:["style"]});
+
+  /* ---------- Unpack IMG: lihat semua isi image dan simpan tiap isinya sebagai file ---------- */
+  function showU(msg, bad){ var e = $("uInfo"); e.hidden = false; e.className = "info" + (bad ? " bad" : ""); e.textContent = msg; }
+  function setMode(m){
+    mode = m; document.body.setAttribute("data-mode", m);
+    $("modeBtn").classList.toggle("on", m === "unpack");
+    window.scrollTo(0, 0);
+    uiUnpack().catch(function(){});
+  }
+  $("modeBtn").addEventListener("click", function(){ setMode(mode === "unpack" ? "patch" : "unpack"); });
+  $("uBack").addEventListener("click", function(){ setMode("patch"); });
+
+  function classify(b, size){
+    if(size === 0) return {t:"kosong", ext:"bin"};
+    if(size >= 8 && String.fromCharCode(b[3], b[4], b[5], b[6], b[7]) === "WESYS") return {t:"WESYS", ext:"bin"};
+    if(size >= 0x30 && b[0] === 0x80 && b[1] === 0){
+      var co = (b[2] << 8) | b[3];
+      if(co >= 6 && co + 4 <= b.length && String.fromCharCode.apply(null, b.subarray(co - 2, co + 4)) === "(c)CRI") return {t:"ADX", ext:"adx"};
+    }
+    if(size >= 4 && b[0] === 0x41 && b[1] === 0x46 && b[2] === 0x53 && b[3] === 0) return {t:"AFS", ext:"afs"};
+    return {t:"Lain", ext:"bin"};
+  }
+  function uBase(){ return (img.file.name.replace(/\.[^.]*$/, "") || "image").replace(/[^A-Za-z0-9._ -]/g, "_"); }
+  async function loadHeads(){
+    var D = Capacitor.Plugins.DatFiles, L = 48;
+    var items = img.ents.map(function(e){ return {o:e.o, l:Math.min(e.s, L)}; });
+    var r = await D.readHeads({uri:img.file.uri, items:items, len:L});
+    var buf = new Uint8Array(b64ToBuf(r.data)), rows = [];
+    for(var i = 0; i < img.ents.length; i++){
+      var e = img.ents[i], c = classify(buf.subarray(i * L, i * L + L), e.s);
+      rows.push({i:i, o:e.o, s:e.s, t:c.t, name:"unnamed_" + i + "." + c.ext});
+    }
+    return rows;
+  }
+  function uRender(){
+    var q = U.q.trim().toLowerCase();
+    var list = q ? U.rows.filter(function(r){ return String(r.i).indexOf(q) >= 0 || r.t.toLowerCase().indexOf(q) >= 0; }) : U.rows;
+    var n = Math.min(list.length, U.shown), html = "";
+    for(var k = 0; k < n; k++){
+      var r = list[k];
+      html += '<div class="urow"><div class="un">#' + r.i + '</div><div class="ux"><b>' + r.name + '</b><small>' + fmt(r.s) + ' \u2022 ' + r.t + '</small></div><button type="button" class="ub" data-i="' + r.i + '">Ekspor</button></div>';
+    }
+    $("uList").innerHTML = html || '<p class="empty">Tidak ada yang cocok.</p>';
+    $("uMore").hidden = list.length <= n;
+  }
+  async function uiUnpack(){
+    if(mode !== "unpack") return;
+    var ok = !!img;
+    $("uName").textContent = ok ? img.file.name : "Belum ada file";
+    $("uMeta").textContent = ok ? fmt(img.file.size) + " \u00b7 berisi " + img.n.toLocaleString("id-ID") + " file" : "Buka file IMG untuk melihat isinya";
+    $("uPickTxt").textContent = ok ? "Ganti" : "Buka File IMG";
+    $("uBody").hidden = !ok;
+    $("uResult").hidden = true;
+    if(!ok){ U.imgRef = null; U.rows = []; return; }
+    if(U.imgRef !== img){
+      U.imgRef = img; U.rows = []; U.q = ""; U.shown = 100; $("uQ").value = "";
+      $("uList").innerHTML = ""; $("uSum").textContent = "Membaca isi image...";
+      if(!img.file.nat){ showU("Unpack hanya bisa di aplikasi Android.", true); return; }
+      var mine = img;
+      try{
+        var rows = await loadHeads();
+        if(U.imgRef !== mine) return;
+        U.rows = rows;
+      }catch(err){ showU("Isi image tidak bisa dibaca. " + (err && err.message || err), true); return; }
+    }
+    var cnt = {};
+    U.rows.forEach(function(r){ cnt[r.t] = (cnt[r.t] || 0) + 1; });
+    $("uSum").textContent = U.rows.length.toLocaleString("id-ID") + " file" + Object.keys(cnt).map(function(k){ return " \u00b7 " + k + " " + cnt[k].toLocaleString("id-ID"); }).join("");
+    uRender();
+  }
+  $("uQ").addEventListener("input", function(){ U.q = this.value; U.shown = 100; uRender(); });
+  $("uMore").addEventListener("click", function(){ U.shown += 200; uRender(); });
+  $("uPickLbl").addEventListener("click", async function(){
+    $("uInfo").hidden = true;
+    if(!NATIVE_PICK){ showU("Unpack hanya bisa di aplikasi Android.", true); return; }
+    try{
+      var r = await Capacitor.Plugins.DatFiles.pickImage();
+      if(!r || r.canceled) return;
+      fh = null; setupSave();
+      await loadImg(new NativeFile(r.uri, r.name, r.size));
+      var ii = $("imgInfo");
+      if(!img && !ii.hidden && ii.classList.contains("bad")) showU(ii.textContent, true);
+    }catch(err){ showU("File .img tidak bisa dibuka. " + (err && err.message || err), true); }
+  });
+
+  async function runExtract(items, dir, title, quiet){
+    var D = Capacitor.Plugins.DatFiles, acc = await D.access();
+    if(!acc.granted){
+      if(confirm("Aplikasi butuh izin 'Akses semua file' supaya bisa menyimpan hasil di Documents/DT-Patcher. Buka pengaturan sekarang?")) await D.requestAccess();
+      throw new Error("Izin belum aktif. Nyalakan izin itu, kembali ke aplikasi, lalu coba lagi.");
+    }
+    var total = items.reduce(function(a, x){ return a + x.l; }, 0), hd = null, t0 = Date.now();
+    if(!quiet){
+      sh.hidden = false; $("shT").textContent = title; $("shS").textContent = "Menyalin ke Documents/DT-Patcher/" + dir;
+      $("shP").textContent = "0%"; $("shBar").style.width = "0%";
+      hd = await D.addListener("progress", function(ev){ $("shP").textContent = ev.p + "%"; $("shBar").style.width = ev.p + "%"; });
+    }
+    try{
+      await D.extractAll({uri:img.file.uri, dir:dir, items:items});
+    } finally {
+      if(hd){ try{ hd.remove(); }catch(e){} }
+      if(!quiet) sh.hidden = true;
+    }
+    return {total:total, secs:((Date.now() - t0) / 1000).toFixed(1).replace(".", ",")};
+  }
+  $("uAll").addEventListener("click", async function(){
+    if(!img) return;
+    var rows = U.rows.filter(function(r){ return r.s > 0; });
+    if(!rows.length) return;
+    var tot = rows.reduce(function(a, r){ return a + r.s; }, 0), dir = "Unpack/" + uBase(), b = $("uAll");
+    if(!confirm("Unpack " + rows.length.toLocaleString("id-ID") + " file (" + fmt(tot) + ") ke Documents/DT-Patcher/" + dir + " ?")) return;
+    b.disabled = true; $("uResult").hidden = true; $("uInfo").hidden = true;
+    try{
+      var r = await runExtract(rows.map(function(x){ return {n:x.name, o:x.o, l:x.s}; }), dir, "Unpack " + img.file.name, false);
+      var res2 = $("uResult"); res2.hidden = false;
+      res2.innerHTML = '<p class="ok"><b>Selesai.</b> ' + rows.length.toLocaleString("id-ID") + ' file disimpan di Documents/DT-Patcher/' + esc(dir) + ' (' + fmt(r.total) + ', ' + r.secs + ' dtk).</p>';
+    }catch(err){ showU("Gagal unpack. " + (err && err.message || err), true); }
+    b.disabled = false;
+  });
+  $("uList").addEventListener("click", async function(e){
+    var bt = e.target.closest(".ub");
+    if(!bt || !img) return;
+    var row = U.rows[+bt.dataset.i];
+    if(!row) return;
+    if(!row.s){ showU("Isi nomor " + row.i + " kosong, tidak ada yang bisa disimpan."); return; }
+    var dir = "Unpack/" + uBase();
+    bt.disabled = true;
+    try{
+      await runExtract([{n:row.name, o:row.o, l:row.s}], dir, "Ekspor " + row.name, true);
+      showU("Tersimpan: Documents/DT-Patcher/" + dir + "/" + row.name);
+    }catch(err){ showU("Gagal menyimpan. " + (err && err.message || err), true); }
+    bt.disabled = false;
+  });
 
   if(APP){
     var gate = $("gate"), D0 = Capacitor.Plugins.DatFiles, tm = null;

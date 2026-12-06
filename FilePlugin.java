@@ -331,6 +331,87 @@ public class FilePlugin extends Plugin {
         }
     }
 
+    /** Baca beberapa byte awal dari banyak potongan sekaligus, untuk mengenali jenis isi tiap file di dalam image. */
+    @PluginMethod
+    public void readHeads(PluginCall call) {
+        try {
+            Uri uri = Uri.parse(call.getString("uri"));
+            int len = call.getData().getInt("len");
+            JSONArray items = call.getData().getJSONArray("items");
+            byte[] out = new byte[items.length() * len];
+            ParcelFileDescriptor pfd = getContext().getContentResolver().openFileDescriptor(uri, "r");
+            try {
+                FileChannel ch = new FileInputStream(pfd.getFileDescriptor()).getChannel();
+                ByteBuffer bb = ByteBuffer.allocate(len);
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject it = items.getJSONObject(i);
+                    long pos = it.getLong("o");
+                    int want = (int) Math.min((long) len, it.getLong("l"));
+                    bb.clear();
+                    bb.limit(want);
+                    while (bb.hasRemaining()) {
+                        int r = ch.read(bb, pos);
+                        if (r <= 0) break;
+                        pos += r;
+                    }
+                    System.arraycopy(bb.array(), 0, out, i * len, bb.position());
+                }
+            } finally {
+                pfd.close();
+            }
+            JSObject o = new JSObject();
+            o.put("data", Base64.encodeToString(out, Base64.NO_WRAP));
+            call.resolve(o);
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** Unpack: salin tiap potongan dari file image ke file sendiri di dalam folder (relatif ke Documents/DT-Patcher). */
+    @PluginMethod
+    public void extractAll(PluginCall call) {
+        try {
+            Uri uri = Uri.parse(call.getString("uri"));
+            File dir = res(call.getString("dir"));
+            if (!dir.exists() && !dir.mkdirs()) throw new Exception("Gagal membuat folder");
+            JSONArray items = call.getData().getJSONArray("items");
+            long total = 0;
+            for (int i = 0; i < items.length(); i++) total += items.getJSONObject(i).getLong("l");
+            ParcelFileDescriptor pfd = getContext().getContentResolver().openFileDescriptor(uri, "r");
+            try {
+                FileChannel src = new FileInputStream(pfd.getFileDescriptor()).getChannel();
+                long done = 0;
+                int lastPct = -1;
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject it = items.getJSONObject(i);
+                    String name = new File(it.getString("n")).getName();
+                    long l = it.getLong("l");
+                    FileOutputStream fos = new FileOutputStream(new File(dir, name), false);
+                    try {
+                        copyRange(src, it.getLong("o"), l, fos.getChannel());
+                    } finally {
+                        fos.close();
+                    }
+                    done += l;
+                    int pct = total > 0 ? (int) (done * 100 / total) : (int) ((i + 1) * 100L / items.length());
+                    if (pct != lastPct) {
+                        lastPct = pct;
+                        JSObject ev = new JSObject();
+                        ev.put("p", pct);
+                        notifyListeners("progress", ev);
+                    }
+                }
+            } finally {
+                pfd.close();
+            }
+            JSObject r = new JSObject();
+            r.put("count", items.length());
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
     private void copyRange(FileChannel in, long pos, long len, FileChannel out) throws IOException {
         long done = 0;
         while (done < len) {
