@@ -26,7 +26,7 @@ jobs:
       - name: Siapkan proyek Capacitor
         run: |
           mkdir -p www
-          cp index.html style.css app.js www/
+          cp index.html style.css app.js maps.txt www/
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.dtpatcher.app",
