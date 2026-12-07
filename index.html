@@ -80,13 +80,20 @@
       <label class="btn2" id="uPickLbl"><span id="uPickTxt">Buka File IMG</span></label>
     </div>
     <p class="info" id="uInfo" hidden></p>
+    <div class="subtabs"><button class="stab on" data-t="isi" type="button">Isi IMG</button><button class="stab" data-t="maps" type="button">Lihat maps</button></div>
     <div id="uBody" hidden>
       <p class="hint" id="uSum"></p>
-      <input class="search" id="uQ" type="search" placeholder="Cari nomor atau jenis (adx, wesys)" autocomplete="off">
+      <input class="search" id="uQ" type="search" placeholder="Cari nomor, jenis, atau nama (boots, adx)" autocomplete="off">
       <div id="uList"></div>
       <button class="lnk" id="uMore" type="button" hidden>Tampilkan lebih banyak</button>
       <button class="go" id="uAll" type="button">Unpack semua</button>
       <p class="small">Setiap isi disimpan sebagai unnamed_nomor.bin atau unnamed_nomor.adx, jadi bisa langsung dipilih lagi di Patcher setelah diedit.</p>
+    </div>
+    <div id="uMaps">
+      <div class="chips" id="mChips"></div>
+      <p class="hint" id="mDesc"></p>
+      <input class="search" id="mQ" type="search" placeholder="Cari nomor atau nama (boots, kits, adidas)" autocomplete="off">
+      <div id="mList"></div>
     </div>
     <div class="result" id="uResult" hidden></div>
     <button class="lnk" id="uBack" type="button">Kembali ke Patcher</button>
@@ -95,6 +102,7 @@
   <p class="by">Dibuat oleh <b>rrstu</b></p>
 </main>
 
+<div class="snack" id="snack"></div>
 <div class="sheet" id="sheet" hidden>
   <div class="sh">
     <span class="grab"></span>

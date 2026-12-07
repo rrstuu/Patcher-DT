@@ -74,3 +74,21 @@ body[data-mode="unpack"] .pane[data-p="u"]{display:block}
 .urow .ux b{display:block;font-size:.88rem;word-break:break-all}.urow .ux small{color:var(--mu);font-size:.74rem}
 .urow .ub{min-height:38px;padding:0 14px;border:0;border-radius:12px;background:#12423a;color:var(--ac);font:700 .85rem system-ui;cursor:pointer}
 .urow .ub:active{transform:scale(.95)}
+
+/* ===== sub-tab Isi IMG / Lihat maps ===== */
+.subtabs{display:flex;gap:8px;margin:12px 0 4px}
+.stab{flex:1;min-height:44px;border-radius:14px;border:1px solid var(--ln);background:var(--sf);color:var(--mu);font:700 .92rem system-ui;cursor:pointer}
+.stab.on{border-color:var(--ac);color:var(--ac);background:#12302b}
+body:not([data-utab="maps"]) #uMaps{display:none}
+body[data-utab="maps"] #uBody{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:var(--sf);color:var(--mu);font:700 .85rem system-ui;cursor:pointer}
+.chip.on{border-color:var(--ac);color:var(--ac);background:#12302b}
+#mList{max-height:52vh;overflow-y:auto;margin-bottom:6px}
+.mh{margin:14px 4px 6px;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.mrow{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;padding:8px 12px;margin-bottom:6px;border:1px solid var(--ln);border-radius:14px;background:var(--sf)}
+.mrow .mn{font-weight:700;color:var(--ac);font-size:.82rem;white-space:nowrap}.mrow .md{font-size:.86rem;line-height:1.3}
+.mrow .ub{min-height:38px;padding:0 14px;border:0;border-radius:12px;background:#12423a;color:var(--ac);font:700 .85rem system-ui;cursor:pointer}
+.mrow .ub:active{transform:scale(.95)}
+.snack{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);z-index:95;padding:13px 16px;border-radius:16px;background:#1b2a40;color:var(--ink);text-align:center;font-size:.9rem;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .25s,transform .25s}
+.snack.show{opacity:1;transform:none}.snack.bad{background:#5a2b2b}

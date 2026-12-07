@@ -1,0 +1,514 @@
+*dt0c.img (Boots, Kits, Faces)
+
+KITS
+Kits: 6360 - 6819
+
+FACES
+Faces: 131 to 2007
+
+HAIRS
+Hairs: 4206 to 6082
+
+BOOTS
+Boots
+6206: WE Heritage Black Boots
+6207: Adidas Predator LZ White/Pink Boots
+6208: Adidas Adizero Orange/Blue Boots
+6209: Adidas Adizero White/Lime Boots
+6210: Adidas Adipure White/Blue Boots
+6211: Nike CTR 360 Clash White/Blue Boots
+6212: Nike Vapor Clash White/Red Boots
+6213: Nike Tiempo Clash White/Black Boots
+6214: Nike T90 Laser Clash White/Green Boots
+6215: Puma Power Cat 1.12 White/Red/Blue Boots
+6216: Puma King 1.12 White/Red/Blue Boots
+6217: Puma Evospeed White/Red/Blue Boots
+6218: Umbro Speciali Black Boots
+6219: Umbro GT Purple Boots
+6220: Umbro Geometra White/Blue Boots
+6221: Mizuno Wave Ignitus Red/Black Boots
+6222: Mizuno Supersonic Wave Black/Yellow Boots
+6223: Mizuno Morelia Neo Black/Red Boots
+6224-6636: WE/PES Boots
+6256: WE Heritage Black Boots
+6257: Adidas Predator LZ White/Pink Boots
+6258: Adidas Adizero Orange/Blue Boots
+6259: Adidas Adizero White/Lime Boots
+6260: Adidas Adipure White/Blue Boots
+6261: Nike CTR 360 Clash White/Blue Boots
+6262: Nike Vapor Clash White/Red Boots
+6263: Nike Tiempo Clash White/Black Boots
+6264: Nike T90 Laser Clash White/Green Boots
+6265: Puma Power Cat 1.12 White/Red/Blue Boots
+6266: Puma King 1.12 White/Red/Blue Boots
+6267: Puma Evospeed White/Red/Blue Boots
+6268: Umbro Speciali Black Boots
+6269: Umbro GT Purple Boots
+6270: Umbro Geometra White/Blue Boots
+6271: Mizuno Wave Ignitus Red/Black Boots
+6272: Mizuno Supersonic Wave Black/Yellow Boots
+6273: Mizuno Morelia Neo Black/Red Boots
+6274-6286: WE/PES Boots
+6306: WE Heritage Black Brand
+6307: Adidas Predator LZ White/Pink Brand
+6308: Adidas Adizero Orange/Blue Brand
+6309: Adidas Adizero White/Lime Brand
+6310: Adidas Adipure White/Blue Brand
+6311: Nike CTR 360 Clash White/Blue Brand
+6312: Nike Vapor Clash White/Red Brand
+6313: Nike Tiempo Clash White/Black Brand
+6314: Nike T90 Laser Clash White/Green Brand
+6315: Puma Power Cat 1.12 White/Red/Blue Brand
+6316: Puma King 1.12 White/Red/Blue Brand
+6317: Puma Evospeed White/Red/Blue Brand
+6318: Umbro Speciali Black Brand
+6319: Umbro GT Purple Brand
+6320: Umbro Geometra White/Blue Brand
+6321: Mizuno Wave Ignitus Red/Black Brand
+6322: Mizuno Supersonic Wave Black/Yellow Brand
+6323: Mizuno Morelia Neo Black/Red Brand
+6324-6336: WE/PES Brand
+
+----------------------------------------------------------------------------------
+
+*dt0b.img (Balls)
+
+1: Manual shot/pass icon
+2: Classic Ball
+3: Plain Ball
+4: WE-PES '00 Ball
+5: WE-PES '30 Ball
+6: WE-PES '40 Ball
+7: WE-PES '50 Ball
+8: WE-PES '60 Ball
+9: WE-PES 2002 Ball
+10: WE-PES 2003 Ball
+11: WE-PES 2007 Ball
+12: WE-PES 2008 Ball
+13: WE-PES 2009 Claw Ball
+14: WE-PES 2010 Ball
+15: WE-PES 2011 Ball
+16: WE-PES 2012 Ball
+17: WE-PES 2013 Ball
+18: Adidas Predator White Ball
+19: Adidas Predator Blue Ball
+20: Adidas Finale Powerorange Ball
+21: Adidas Finale 2012 Ball
+22: Adidas Europa League 2012 Ball
+23: Adidas UEFA Supercup 2012 Ball
+24: Adidas Ligue1 2012 Ball
+25: Nike Maxim Ball
+26: Nike Seitiro Libertadores Ball
+27: Nike Maxim Liga Ball
+28: Puma PWR-C 1 Ball
+29: Puma Evospeed 3 Ball
+30: Umbro Neo 2 Professional Ball
+31: Adidas Finale Milano 2001 Ball
+32: Adidas Finale Instanbul 2005 Ball
+33: Adidas Finale Roma 2009 Ball
+34: Adidas Finale Wembley 2011 Ball
+35: Ball Cursor
+36: Ball Preview
+
+----------------------------------------------------------------------------------
+
+*dt0d.img (GK Gloves, Coaches)
+
+590: Keeper Gloves
+2645/2845: Coach Japan
+2646/2846: Coach Korea DPR
+2649/2849: Coach Korea Republic
+2657/2857: Coach Egypt
+2661/2861: Coach Real Madrid, Germany, Portugal
+2662/2862: Coach Liverpool
+2663/2863: Coach Barcelona, AC Milan
+2664/2864: Coach Juventus, France
+2665/2865: Coach Brazil, Benfica, Tottenham
+2671/2871: Coach Manchester United, England, Bayern Munich,Inter
+2672/2872: Coach Arsenal
+2674/2874: Coach Chelsea, PSG, Wigan
+2677/2877: Coach Newcastle United
+2678/2878: Coach Manchester City
+
+----------------------------------------------------------------------------------
+
+*dt0f.img
+
+351: Coach Suit (summer)
+352: Coach Suit (winter)
+354: Assistent Suit
+356: Assistent Suit
+359: Assistent Suit
+360: Assistent Suit
+363: Assistent Suit
+364: Assistent Suit
+1708: Replay Logo Super Cup Hd
+1709: Replay Logo Super Cup Sd
+1967: Stadium Preview
+1968: Stadium Preview
+1969: Stadium Preview
+1973: Ball Names
+1975: Players Stats
+1979: Team Names
+1982: League Structure
+1983: Kits Relink and Config
+2719: Adboards
+2731: Security & Press Men
+2734: Security & Press Men
+2737: Security & Press Men
+2738: Nationalities Flags
+2739: Teams Emblems and logos
+2819: Corinthians GK Kits
+2820: Corinthians Player Kits
+2821: Flamengo GK Kits
+2822: Flamengo Player Kits
+3056: Europa League Font
+
+----------------------------------------------------------------------------------
+
+*dt01.img
+
+NATIONAL ANTHEMS
+2: Ireland
+3: England
+4: Portugal
+5: Spain
+6: France
+7: Netherlands
+8: Switzerland
+9: Italy
+10: Czech Republic
+11: Germany
+12: Denmark
+13: Norway
+14: Sweden
+15: Poland
+16: Slovakia
+17: Austria
+18: Slovenia
+19: Croatia
+20: Bulagaria
+21: Greece
+22: Turkey
+23: Ukraine
+24: Russia
+25: South Africa
+26: USA
+27: Mexico
+28: Honduras
+29: Brazil
+30: Chile
+31: Paraguay
+32: Uruguay
+33: Argentina
+34: Ecuador
+35: Japan
+36: South Korea
+37: Saudi Arabia
+38: Australia
+39: UAE
+40: Algeria
+41: Canada
+42: Venezuela
+43: New Zealand
+44: Israel BABI
+45: Bosnia And Herzegovina
+46: Serbia
+
+CLUBS ANTHEMS 1
+99: FC Barcelona
+100: Real Madrid
+101: Valencia CF
+102: RC Deportivo
+103: Atletico Madrid
+104: Real Betis
+105: Celta De Vigo
+106: Real Sociedad
+107: Athletic Club
+108: RCD Espanyol
+109: Málaga CF
+110: RCD Mallorca
+111: CA Osasuna
+112: Sevilla FC
+113: Real Valladolid
+114: Real Zaragoza
+115: Getafe CF
+116: Levante Ud
+117: Rayo Vallecano
+118: Granada CF
+
+CLUBS ANTHEMS 2
+119: FC Barcelona
+120: Real Madrid
+121: Valencia CF
+122: Rc Deportivo
+123: Atletico Madrid
+124: Real Betis
+125: Celta De Vigo
+126: Real Sociedad
+127: Athletic Club
+128: Rcd Espanyol
+129: Málaga CF
+130: RCD Mallorca
+131: CA Osasuna
+132: Sevilla FC
+133: Real Valladolid
+134: Real Zaragoza
+135: Getafe CF
+136: Levante Ud
+137: Rayo Vallecano
+138: Granada CF
+
+CHANTS
+448: Ireland
+449-450: Scotland
+451-452: Wales
+453-456: England
+457-463: Spain
+464-468: France
+469-472: Netherlands
+473: Italy
+474-475: Czech Republic
+476-480: Germany
+481-484: Denmark
+485-489: Croatia
+490-491: Bulgaria
+492: Russia
+493-497: United States
+498-299: Mexico
+500-503: Brazil
+504: Uruguay
+505-508: Argentina
+509-516: Japan
+517-521: South Korea
+522-524: China
+525-529: Iran
+530-534: Saudi Arabia
+535-540: Manchester United
+541-549: FC Barcelona
+550-557: Real Madrid
+558-563: Valencia CF
+564-565: RC Deportivo
+566-571: Olympique De Marseille
+572-575: Paris Saint-Germain
+576-581: Girondins De Bordeaux
+582-587: Ajax
+588-591: PSV
+592-597: Inter
+598-603: Juventus
+604-610: A.C. Milan
+611-612: S.S. Lazio
+613-614: Parma
+615-617: ACF Fiorentina
+618-623: A.S. Roma
+624-626: FC Bayern München
+627-630: Celtic FC
+631-633: FC Dynamo Kyiv
+634-641: Vasco Da Gama
+642-646: Atletico Madrid
+647-651: Olympique Lyonnais
+652-654: Bologna FC
+655: A.C. Chievo Verona
+656-662: Udinese Calcio
+663: FC Porto
+664: Sporting
+665-666: Real Betis
+667-669: Celta De Vigo
+670-676: Real Sociedad
+677-678: Fenerbahçe Sk
+679-683: Losc Lille
+684-685: Montpellier Hérault Sc
+686-687: OGC Nice
+688-692: Stade Rennais FC
+693-695: FC Sochaux-Montbéliard
+696-700: Toulouse FC
+701: U.S.C. Palermo
+702-705: AZ
+706: FC Groningen
+707-710: SC Heerenveen
+711: NAC Breda
+712: FC Twente
+713: Vitesse
+714-721: Athletic Club
+722-723: RCD Espanyol
+724-726: Málaga CF
+727-731: RCD Mallorca
+732-733: CA Osasuna
+734-740: Sevilla FC
+741-745: Real Valladolid
+746-748: Real Zaragoza
+749: Club Brugge KV
+750-751: AEK Athens FC
+752: Cruzeiro
+753-754: Calcio Catania
+755-759: Genoa CFC
+760-762: S.S.C. Napoli
+763-764: Getafe CF
+765-771: Levante
+772-776: Rayo Vallecano
+777-779: FC Lorient
+780-784: AS Nancy Lorraine
+785-789: AS Saint-Etienne
+790: FC Zenit St. Petersburg
+791-794: SC Corinthians
+795-799: CR Flamengo
+800: Fluminense FC
+801-803: Grêmio
+804-805: Santos FC
+806-807: São Paulo
+808: Stade Brestois 29
+809: Valenciennes FC
+810-815: Granada CF
+816-820: Evian Thonon Gaillard
+
+----------------------------------------------------------------------------------
+
+*dt04.img (Sleeve Patches, League & Cup logos, Team Names)
+
+1: Sleeve Patch Libertadores "invisible"
+2: Sleeve Patch UEFA CL
+3: Sleeve Patch UEFA CL Finale
+4: Sleeve Patch UEFA EL
+5: Sleeve Patch UEFA EL Finale
+6: Sleeve Patch UEFA Super Cup
+7: Sleeve Patch Premier League "invisible"
+8: Sleeve Patch Eredivisie
+9: Sleeve Patch Netherlands Cup
+10: Sleeve Patch Ligue 1
+11: Sleeve Patch Coupe De France
+12: Sleeve Patch Seria A "invisible"
+13: Sleeve Patch Liga BBVA
+14: Sleeve Patch PES League "invisible"
+15: Sleeve Patch PES Cup "invisible"
+16: Sleeve Patch WE League "invisible"
+17: Sleeve Patch WE Cup "invisible"
+18: Sleeve Patch Montplllier Champions Ligue 1
+19: Sleeve Patch International Cup "invisible"
+20: Sleeve Patch South American Championship "invisible"
+22: Ball Names (1973 Dt0f After DLC 1.00)
+23: City Names For Football Life
+24: Nations Names For Football Life
+26: Players Stats List (1975 Dt0f After DLC 1.00)
+28: Team Relink Home Stadium
+29: Boots Stats List
+31: team names (dt04) = (1979 Dt0f After DLC 1.00)
+34: League Structure = (1982 Dt0f After DLC 1.00)
+35: Kits Relink And Config = (1983 Dt0f After DLC 1.00)
+39: Libertadores team names
+45: England League logo
+46: League 1 logo
+47: Italian League logo
+48: Eeredivisie logo
+49: Liga BBVA logo
+50: PES League logo
+51: Portuguese League logo
+52: Brasilian League logo
+53: UEFA Champions League logo
+54: Libertadores logo
+55: England Cup logo
+56: France Cup logo
+57: Italian Cup logo
+58: Nederlands Cup logo
+59: Spain Cup logo
+60: PES Cup logo
+61: Portuguese Cup logo
+62: Brasilian Cup logo
+63: European Cup logo
+64: African Cup logo
+65: American Cup logo
+66: Asian Cup logo
+67: International Cup logo
+68: Europa League logo
+69: Super Cup logo
+70: Konami Cup logo
+71: WE League logo
+72: WE Cup logo
+73: South American Championship logo
+75: Blur During Gameplay
+76: Nationalites Emblems (not used after DLC 1.00)
+77: Teams Emblems And logos (not used after DLC 1.00)
+
+----------------------------------------------------------------------------------
+
+*dt05_x.img (Fonts, Master League Sponsors)
+
+1.bin: licensed leagues names
+6.bin: Master League sponsors
+38: Exbition Menu font
+39: Champions League Menu font
+40: Europa League Menu font
+
+----------------------------------------------------------------------------------
+
+*dt06.img (Xbox 360 pad, Background, Replay Logo, Icons, Balls Selection)
+
+2 to 36: Unlicensed Leagues and Cups
+37: Pes 2012 start Screen
+38: Xbox 360 Pad
+39: Xbox 360 Pad buttons
+40: Xbox 360 Pad buttons, scoreboard numbers, power bar
+41: Xbox 360 Pad buttons, scoreboard numbers
+42: Xbox 360 Pad buttons during replay, scoreboard textures
+43: Xbox 360 Pad buttons during replay, Libertadores scoreboard textures
+44: Xbox 360 Pad buttons gameplan, gameplan textures
+45: Xbox 360 Pad buttons, scoreboard numbers
+46: Xbox 360 Pad during loading Screens
+47: Xbox 360 Pad during loading Screens
+48: Loading Background, icons
+49: Xbox 360 Pad buttons, scoreboard numbers
+50: Xbox 360 Pad settings
+51: Xbox 360 Pad buttons, scoreboard numbers
+52: Xbox 360 Pad buttons gameplan, gameplan textures
+53: Xbox 360 Pad settings
+54: Xbox 360 Pad buttons, scoreboard numbers
+55: Xbox 360 Pad buttons, scoreboard numbers, scoreboard textures
+56: Xbox 360 Pad buttons, scoreboard numbers, Libertadores scoreboard textures
+57: Background
+58: Background
+59: Background
+66: Champions League Background
+71: Pes 2011 Messi Background
+72: Pes 2011 Messi Background
+73: Pes 2011 Messi Background
+74: Pes 2011 Messi Background
+77: Pes 2013 Start Screen
+78: Winning Eleven 2013 Start Screen
+79: Winning Eleven 2013 Start Screen
+83: Pes 2012 ads during online matches
+84: Pes 2012 ads during online matches
+85: Skills Cards
+86: Icons
+87: No data Icon
+94: Balls selection background
+95: Balls selection background
+103: Save Icon
+107: Credit Logos
+337: Gameplan
+775: Konami intro Screen
+1154.bin to 1214.bin: sponsors logos
+1262 till 1308: stadium preview
+1427: Replay Logo Champions League HD
+1428: Replay Logo Champions League SD
+1431: Replay Logo Europa League HD
+1432: Replay Logo Europa League SD
+1433: Replay Logo Unknow HD
+1434: Replay Logo Unknow SD
+1435: Replay Logo Copa Libertadores HD
+1436: Replay Logo Copa Libertadores SD
+1437: Replay Logo Exbition HD
+1438: Replay Logo Exbition SD
+
+----------------------------------------------------------------------------------
+
+*dt09.img (Referee Kits)
+
+368: Referee Yellow suit PES friendly match
+369: Referee Red suit PES friendly match
+370: Referee Black suit PES friendly match
+371: Referee Blue suit PES friendly match
+372: Referee Adidas UEFA Green suit
+373: Referee Adidas UEFA Purple suit
+374: Referee Adidas UEFA Black suit
+375: Referee Penality Libertadores Yellow suit
+376: Referee Penality Libertadores Red suit
+377: Referee Penality Libertadores Black suit

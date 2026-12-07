@@ -63,27 +63,31 @@
       info.textContent = "File .img tidak bisa dibuka. " + (err && err.message || err);
     }
   });
+  /* Baca tabel isi image AFS. Dipakai oleh Patcher dan Unpack, masing-masing dengan file IMG-nya sendiri. */
+  async function parseAfs(f){
+    var head = new DataView(await readSlice(f,0,8));
+    var magic = String.fromCharCode(head.getUint8(0),head.getUint8(1),head.getUint8(2));
+    if(magic !== "AFS" || head.getUint8(3) !== 0) throw new Error("Ini bukan file game yang benar. Pilih file .img yang asli.");
+    var n = head.getUint32(4,true);
+    if(n < 1 || n > 100000) throw new Error("Isi file .img tidak wajar: " + n);
+    var tocEnd = 8 + 8*n + 8;
+    var toc = new DataView(await readSlice(f,0,tocEnd));
+    var ents = [];
+    for(var i=0;i<n;i++) ents.push({o:toc.getUint32(8+8*i,true), s:toc.getUint32(12+8*i,true)});
+    var headerEnd = ents[0].o;
+    if(headerEnd < tocEnd) throw new Error("File .img ini rusak atau tidak lengkap.");
+    return {file:f, n:n, ents:ents, headerEnd:headerEnd, trailerOff:toc.getUint32(8+8*n,true)};
+  }
+
   async function loadImg(f){
     var info = $("imgInfo");
     img = null; refresh();
     if(!f){ info.hidden = true; return; }
     info.hidden = false;
     try{
-      var head = new DataView(await readSlice(f,0,8));
-      var magic = String.fromCharCode(head.getUint8(0),head.getUint8(1),head.getUint8(2));
-      if(magic !== "AFS" || head.getUint8(3) !== 0) throw new Error("Ini bukan file game yang benar. Pilih file .img yang asli.");
-      var n = head.getUint32(4,true);
-      if(n < 1 || n > 100000) throw new Error("Isi file .img tidak wajar: " + n);
-      var tocEnd = 8 + 8*n + 8;
-      var toc = new DataView(await readSlice(f,0,tocEnd));
-      var ents = [];
-      for(var i=0;i<n;i++) ents.push({o:toc.getUint32(8+8*i,true), s:toc.getUint32(12+8*i,true)});
-      var headerEnd = ents[0].o;
-      if(headerEnd < tocEnd) throw new Error("File .img ini rusak atau tidak lengkap.");
-      var trailerOff = toc.getUint32(8+8*n,true);
-      img = {file:f, n:n, ents:ents, headerEnd:headerEnd, trailerOff:trailerOff};
+      img = await parseAfs(f);
       info.className = "info ok";
-      info.textContent = f.name + " \u2022 " + fmt(f.size) + " \u2022 berisi " + n.toLocaleString("id-ID") + " file" + (fh ? " \u2022 akan disimpan langsung ke file ini" : "");
+      info.textContent = f.name + " \u2022 " + fmt(f.size) + " \u2022 berisi " + img.n.toLocaleString("id-ID") + " file" + (fh ? " \u2022 akan disimpan langsung ke file ini" : "");
     }catch(err){
       info.className = "info bad";
       info.textContent = "File .img tidak bisa dibaca. " + err.message;
@@ -423,7 +427,7 @@
   document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
   document.addEventListener("selectstart", function(e){ if(!/^(INPUT|TEXTAREA)$/.test(e.target.nodeName || (e.target.parentNode && e.target.parentNode.nodeName) || "")) e.preventDefault(); });
   var step = 1, lastImg = null;
-  var mode = "patch", U = {imgRef:null, rows:[], q:"", shown:100};
+  var mode = "patch", U = {img:null, rows:[], q:"", shown:100, tab:"isi", mq:"", msec:null};
   function go(n){
     if(n >= 2 && !img) n = 1;
     if(n >= 3 && !(items.length && img)) n = 2;
@@ -460,7 +464,6 @@
       p.classList.toggle("done", s < step);
     });
     if(img !== lastImg){ lastImg = img; if(img && step === 1) go(2); }
-    uiUnpack().catch(function(){});
   }
   document.querySelectorAll(".pill").forEach(function(p){ p.addEventListener("click", function(){ go(+p.dataset.s); }); });
   $("toPatch").addEventListener("click", function(){ go(3); });
@@ -482,17 +485,67 @@
   mo.observe($("result"), {attributes:true, attributeFilter:["hidden"]});
   mo.observe($("barFill"), {attributes:true, attributeFilter:["style"]});
 
-  /* ---------- Unpack IMG: lihat semua isi image dan simpan tiap isinya sebagai file ---------- */
+  /* ---------- Unpack IMG: file IMG sendiri (terpisah dari Patcher) + peta isi (maps.txt) ---------- */
+  var MAPS = null;
   function showU(msg, bad){ var e = $("uInfo"); e.hidden = false; e.className = "info" + (bad ? " bad" : ""); e.textContent = msg; }
+  function snack(msg, bad){
+    var e = $("snack"); e.textContent = msg; e.className = "snack show" + (bad ? " bad" : "");
+    clearTimeout(snack.t); snack.t = setTimeout(function(){ e.className = "snack"; }, 3200);
+  }
   function setMode(m){
     mode = m; document.body.setAttribute("data-mode", m);
     $("modeBtn").classList.toggle("on", m === "unpack");
     window.scrollTo(0, 0);
-    uiUnpack().catch(function(){});
+    uiUnpack();
   }
   $("modeBtn").addEventListener("click", function(){ setMode(mode === "unpack" ? "patch" : "unpack"); });
   $("uBack").addEventListener("click", function(){ setMode("patch"); });
 
+  /* ----- peta (maps.txt) ----- */
+  function parseMaps(t){
+    var secs = [], cur = null;
+    t.split(/\r?\n/).forEach(function(raw){
+      var s = raw.trim(), m;
+      if(!s) return;
+      if(/^-{5,}$/.test(s)){ cur = null; return; }
+      if((m = /^\*\s*([^\s(]+)\s*(?:\((.*)\))?\s*$/.exec(s))){ cur = {name:m[1], desc:m[2] || "", items:[]}; secs.push(cur); return; }
+      if(!cur) return;
+      if((m = /^(\d+)(?:\.bin)?\s*(?:(?:-|to|till)\s*(\d+)(?:\.bin)?)?\s*:\s*(.*)$/i.exec(s))){ cur.items.push({k:"n", a:+m[1], b:m[2] ? +m[2] : +m[1], d:m[3]}); return; }
+      if((m = /^(\d+)\s*\/\s*(\d+)\s*:\s*(.*)$/.exec(s))){ cur.items.push({k:"n2", a:+m[1], b:+m[2], d:m[3]}); return; }
+      if((m = /^([^:]+?):\s*(\d+)\s*(?:-|to|till)\s*(\d+)\s*$/i.exec(s))){ cur.items.push({k:"n", a:+m[2], b:+m[3], d:m[1].trim()}); return; }
+      if(s.indexOf(":") < 0){ cur.items.push({k:"h", d:s}); return; }
+      cur.items.push({k:"t", d:s});
+    });
+    return secs;
+  }
+  async function loadMaps(){
+    if(MAPS) return MAPS;
+    try{ var r = await fetch("maps.txt"); if(!r.ok) throw 0; MAPS = parseMaps(await r.text()); }
+    catch(e){ MAPS = []; }
+    return MAPS;
+  }
+  function mapIndex(name){
+    var n = name.toLowerCase();
+    for(var i = 0; i < (MAPS || []).length; i++){
+      var s = MAPS[i].name.toLowerCase();
+      if(s === n) return i;
+      if(/_x\.img$/.test(s) && /\.img$/.test(n) && n.indexOf(s.replace(/_x\.img$/, "_")) === 0) return i;
+    }
+    return -1;
+  }
+  function applyLabels(){
+    U.rows.forEach(function(r){ r.lbl = ""; });
+    var si = U.img ? mapIndex(U.img.file.name) : -1;
+    if(si < 0) return;
+    var items = MAPS[si].items;
+    items.forEach(function(it){ if(it.k === "n" && it.b > it.a) for(var i = it.a; i <= it.b && i < U.rows.length; i++) U.rows[i].lbl = it.d; });
+    items.forEach(function(it){
+      if(it.k === "n" && it.b === it.a && U.rows[it.a]) U.rows[it.a].lbl = it.d;
+      if(it.k === "n2"){ if(U.rows[it.a]) U.rows[it.a].lbl = it.d; if(U.rows[it.b]) U.rows[it.b].lbl = it.d; }
+    });
+  }
+
+  /* ----- isi image ----- */
   function classify(b, size){
     if(size === 0) return {t:"kosong", ext:"bin"};
     if(size >= 8 && String.fromCharCode(b[3], b[4], b[5], b[6], b[7]) === "WESYS") return {t:"WESYS", ext:"bin"};
@@ -503,53 +556,65 @@
     if(size >= 4 && b[0] === 0x41 && b[1] === 0x46 && b[2] === 0x53 && b[3] === 0) return {t:"AFS", ext:"afs"};
     return {t:"Lain", ext:"bin"};
   }
-  function uBase(){ return (img.file.name.replace(/\.[^.]*$/, "") || "image").replace(/[^A-Za-z0-9._ -]/g, "_"); }
-  async function loadHeads(){
+  function uBase(){ return (U.img.file.name.replace(/\.[^.]*$/, "") || "image").replace(/[^A-Za-z0-9._ -]/g, "_"); }
+  async function loadHeads(im){
     var D = Capacitor.Plugins.DatFiles, L = 48;
-    var items = img.ents.map(function(e){ return {o:e.o, l:Math.min(e.s, L)}; });
-    var r = await D.readHeads({uri:img.file.uri, items:items, len:L});
+    var items = im.ents.map(function(e){ return {o:e.o, l:Math.min(e.s, L)}; });
+    var r = await D.readHeads({uri:im.file.uri, items:items, len:L});
     var buf = new Uint8Array(b64ToBuf(r.data)), rows = [];
-    for(var i = 0; i < img.ents.length; i++){
-      var e = img.ents[i], c = classify(buf.subarray(i * L, i * L + L), e.s);
-      rows.push({i:i, o:e.o, s:e.s, t:c.t, name:"unnamed_" + i + "." + c.ext});
+    for(var i = 0; i < im.ents.length; i++){
+      var e = im.ents[i], c = classify(buf.subarray(i * L, i * L + L), e.s);
+      rows.push({i:i, o:e.o, s:e.s, t:c.t, lbl:"", name:"unnamed_" + i + "." + c.ext});
     }
     return rows;
   }
+  function uSummary(){
+    var cnt = {};
+    U.rows.forEach(function(r){ cnt[r.t] = (cnt[r.t] || 0) + 1; });
+    $("uSum").textContent = U.rows.length.toLocaleString("id-ID") + " file" + Object.keys(cnt).map(function(k){ return " \u2022 " + k + " " + cnt[k].toLocaleString("id-ID"); }).join("");
+  }
   function uRender(){
     var q = U.q.trim().toLowerCase();
-    var list = q ? U.rows.filter(function(r){ return String(r.i).indexOf(q) >= 0 || r.t.toLowerCase().indexOf(q) >= 0; }) : U.rows;
+    var list = q ? U.rows.filter(function(r){ return (String(r.i) + " " + r.t + " " + r.lbl).toLowerCase().indexOf(q) >= 0; }) : U.rows;
     var n = Math.min(list.length, U.shown), html = "";
     for(var k = 0; k < n; k++){
       var r = list[k];
-      html += '<div class="urow"><div class="un">#' + r.i + '</div><div class="ux"><b>' + r.name + '</b><small>' + fmt(r.s) + ' \u2022 ' + r.t + '</small></div><button type="button" class="ub" data-i="' + r.i + '">Ekspor</button></div>';
+      html += '<div class="urow"><div class="un">#' + r.i + '</div><div class="ux"><b>' + r.name + '</b><small>' + fmt(r.s) + ' \u2022 ' + r.t + (r.lbl ? ' \u2022 ' + esc(r.lbl) : '') + '</small></div><button type="button" class="ub" data-i="' + r.i + '">Ekspor</button></div>';
     }
     $("uList").innerHTML = html || '<p class="empty">Tidak ada yang cocok.</p>';
     $("uMore").hidden = list.length <= n;
   }
   async function uiUnpack(){
     if(mode !== "unpack") return;
-    var ok = !!img;
-    $("uName").textContent = ok ? img.file.name : "Belum ada file";
-    $("uMeta").textContent = ok ? fmt(img.file.size) + " \u00b7 berisi " + img.n.toLocaleString("id-ID") + " file" : "Buka file IMG untuk melihat isinya";
+    var im = U.img, ok = !!im;
+    $("uName").textContent = ok ? im.file.name : "Belum ada file";
+    $("uMeta").textContent = ok ? fmt(im.file.size) + " \u00b7 berisi " + im.n.toLocaleString("id-ID") + " file" : "Buka file IMG untuk melihat isinya";
     $("uPickTxt").textContent = ok ? "Ganti" : "Buka File IMG";
     $("uBody").hidden = !ok;
     $("uResult").hidden = true;
-    if(!ok){ U.imgRef = null; U.rows = []; return; }
-    if(U.imgRef !== img){
-      U.imgRef = img; U.rows = []; U.q = ""; U.shown = 100; $("uQ").value = "";
-      $("uList").innerHTML = ""; $("uSum").textContent = "Membaca isi image...";
-      if(!img.file.nat){ showU("Unpack hanya bisa di aplikasi Android.", true); return; }
-      var mine = img;
-      try{
-        var rows = await loadHeads();
-        if(U.imgRef !== mine) return;
-        U.rows = rows;
-      }catch(err){ showU("Isi image tidak bisa dibaca. " + (err && err.message || err), true); return; }
+    if(U.tab === "maps") await showMaps();
+  }
+  async function openU(f){
+    $("uInfo").hidden = true; $("uResult").hidden = true;
+    U.img = null; U.rows = []; U.q = ""; U.shown = 100; $("uQ").value = "";
+    try{
+      var im = await parseAfs(f);
+      U.img = im; uiUnpack();
+      $("uSum").textContent = "Membaca isi image...";
+      $("uList").innerHTML = "";
+      if(!im.file.nat) throw new Error("Unpack hanya bisa di aplikasi Android.");
+      var rows = await loadHeads(im);
+      if(U.img !== im) return;
+      U.rows = rows;
+      await loadMaps();
+      applyLabels(); uSummary(); uRender();
+      U.msec = null;
+      if(U.tab === "maps") await showMaps();
+    }catch(err){
+      U.img = null; U.rows = [];
+      showU("File .img tidak bisa dibaca. " + (err && err.message || err), true);
+      uiUnpack();
     }
-    var cnt = {};
-    U.rows.forEach(function(r){ cnt[r.t] = (cnt[r.t] || 0) + 1; });
-    $("uSum").textContent = U.rows.length.toLocaleString("id-ID") + " file" + Object.keys(cnt).map(function(k){ return " \u00b7 " + k + " " + cnt[k].toLocaleString("id-ID"); }).join("");
-    uRender();
   }
   $("uQ").addEventListener("input", function(){ U.q = this.value; U.shown = 100; uRender(); });
   $("uMore").addEventListener("click", function(){ U.shown += 200; uRender(); });
@@ -559,13 +624,43 @@
     try{
       var r = await Capacitor.Plugins.DatFiles.pickImage();
       if(!r || r.canceled) return;
-      fh = null; setupSave();
-      await loadImg(new NativeFile(r.uri, r.name, r.size));
-      var ii = $("imgInfo");
-      if(!img && !ii.hidden && ii.classList.contains("bad")) showU(ii.textContent, true);
+      await openU(new NativeFile(r.uri, r.name, r.size));
     }catch(err){ showU("File .img tidak bisa dibuka. " + (err && err.message || err), true); }
   });
 
+  /* ----- tab Isi IMG / Lihat maps ----- */
+  function mapRows(){ return MAPS && MAPS.length ? MAPS[U.msec].items : []; }
+  async function showMaps(){
+    await loadMaps();
+    var el = $("mList");
+    if(!MAPS.length){ el.innerHTML = '<p class="empty">Peta tidak tersedia. File maps.txt tidak ditemukan.</p>'; $("mChips").innerHTML = ""; $("mDesc").textContent = ""; return; }
+    if(U.msec === null){ var si = U.img ? mapIndex(U.img.file.name) : -1; U.msec = si >= 0 ? si : 0; }
+    var si2 = U.img ? mapIndex(U.img.file.name) : -1;
+    $("mChips").innerHTML = MAPS.map(function(s, i){ return '<button type="button" class="chip' + (i === U.msec ? ' on' : '') + '" data-s="' + i + '">' + esc(s.name.replace(/\.img$/, "")) + '</button>'; }).join("");
+    var sec = MAPS[U.msec];
+    $("mDesc").textContent = sec.name + (sec.desc ? " \u2014 " + sec.desc : "") + (si2 === U.msec ? "  (sesuai dengan image yang dibuka)" : "");
+    var q = U.mq.trim().toLowerCase(), can = !!U.img && U.rows.length > 0, html = "";
+    sec.items.forEach(function(it, ix){
+      if(it.k === "h"){ if(!q) html += '<div class="mh">' + esc(it.d) + '</div>'; return; }
+      var badge = it.k === "t" ? "" : it.k === "n2" ? it.a + " / " + it.b : (it.a === it.b ? String(it.a) : it.a + "\u2013" + it.b);
+      if(q && (it.d + " " + badge).toLowerCase().indexOf(q) < 0) return;
+      html += '<div class="mrow"><div class="mn">' + badge + '</div><div class="md">' + esc(it.d) + '</div>' + (it.k !== "t" && can ? '<button type="button" class="ub" data-ix="' + ix + '">Ekspor</button>' : '') + '</div>';
+    });
+    el.innerHTML = html || '<p class="empty">Tidak ada yang cocok.</p>';
+  }
+  function setTab(t){
+    U.tab = t; document.body.setAttribute("data-utab", t);
+    document.querySelectorAll(".stab").forEach(function(b){ b.classList.toggle("on", b.dataset.t === t); });
+    if(t === "maps") showMaps();
+  }
+  document.querySelectorAll(".stab").forEach(function(b){ b.addEventListener("click", function(){ setTab(b.dataset.t); }); });
+  $("mQ").addEventListener("input", function(){ U.mq = this.value; showMaps(); });
+  $("mChips").addEventListener("click", function(e){
+    var c = e.target.closest(".chip"); if(!c) return;
+    U.msec = +c.dataset.s; showMaps();
+  });
+
+  /* ----- simpan isi ke Documents/DT-Patcher/Unpack/<nama image> ----- */
   async function runExtract(items, dir, title, quiet){
     var D = Capacitor.Plugins.DatFiles, acc = await D.access();
     if(!acc.granted){
@@ -579,40 +674,51 @@
       hd = await D.addListener("progress", function(ev){ $("shP").textContent = ev.p + "%"; $("shBar").style.width = ev.p + "%"; });
     }
     try{
-      await D.extractAll({uri:img.file.uri, dir:dir, items:items});
+      await D.extractAll({uri:U.img.file.uri, dir:dir, items:items});
     } finally {
       if(hd){ try{ hd.remove(); }catch(e){} }
       if(!quiet) sh.hidden = true;
     }
     return {total:total, secs:((Date.now() - t0) / 1000).toFixed(1).replace(".", ",")};
   }
+  async function exportRows(rows, what){
+    rows = rows.filter(function(r){ return r && r.s > 0; });
+    if(!rows.length){ snack("Tidak ada isi yang bisa disimpan (kosong atau di luar isi image ini).", true); return; }
+    var dir = "Unpack/" + uBase(), one = rows.length === 1;
+    if(!one){
+      var tot = rows.reduce(function(a, r){ return a + r.s; }, 0);
+      if(!confirm("Simpan " + rows.length.toLocaleString("id-ID") + " file (" + fmt(tot) + ") ke Documents/DT-Patcher/" + dir + " ?")) return;
+    }
+    try{
+      var r2 = await runExtract(rows.map(function(x){ return {n:x.name, o:x.o, l:x.s}; }), dir, "Ekspor " + what, one);
+      snack(one ? "Tersimpan: " + dir + "/" + rows[0].name : rows.length.toLocaleString("id-ID") + " file tersimpan di " + dir + " (" + r2.secs + " dtk)");
+    }catch(err){ snack("Gagal menyimpan. " + (err && err.message || err), true); }
+  }
   $("uAll").addEventListener("click", async function(){
-    if(!img) return;
+    if(!U.img) return;
     var rows = U.rows.filter(function(r){ return r.s > 0; });
     if(!rows.length) return;
     var tot = rows.reduce(function(a, r){ return a + r.s; }, 0), dir = "Unpack/" + uBase(), b = $("uAll");
     if(!confirm("Unpack " + rows.length.toLocaleString("id-ID") + " file (" + fmt(tot) + ") ke Documents/DT-Patcher/" + dir + " ?")) return;
     b.disabled = true; $("uResult").hidden = true; $("uInfo").hidden = true;
     try{
-      var r = await runExtract(rows.map(function(x){ return {n:x.name, o:x.o, l:x.s}; }), dir, "Unpack " + img.file.name, false);
+      var r = await runExtract(rows.map(function(x){ return {n:x.name, o:x.o, l:x.s}; }), dir, "Unpack " + U.img.file.name, false);
       var res2 = $("uResult"); res2.hidden = false;
       res2.innerHTML = '<p class="ok"><b>Selesai.</b> ' + rows.length.toLocaleString("id-ID") + ' file disimpan di Documents/DT-Patcher/' + esc(dir) + ' (' + fmt(r.total) + ', ' + r.secs + ' dtk).</p>';
     }catch(err){ showU("Gagal unpack. " + (err && err.message || err), true); }
     b.disabled = false;
   });
-  $("uList").addEventListener("click", async function(e){
-    var bt = e.target.closest(".ub");
-    if(!bt || !img) return;
-    var row = U.rows[+bt.dataset.i];
-    if(!row) return;
-    if(!row.s){ showU("Isi nomor " + row.i + " kosong, tidak ada yang bisa disimpan."); return; }
-    var dir = "Unpack/" + uBase();
-    bt.disabled = true;
-    try{
-      await runExtract([{n:row.name, o:row.o, l:row.s}], dir, "Ekspor " + row.name, true);
-      showU("Tersimpan: Documents/DT-Patcher/" + dir + "/" + row.name);
-    }catch(err){ showU("Gagal menyimpan. " + (err && err.message || err), true); }
-    bt.disabled = false;
+  $("uList").addEventListener("click", function(e){
+    var bt = e.target.closest(".ub"); if(!bt || !U.img) return;
+    var row = U.rows[+bt.dataset.i]; if(!row) return;
+    exportRows([row], row.name);
+  });
+  $("mList").addEventListener("click", function(e){
+    var bt = e.target.closest(".ub"); if(!bt || !U.img) return;
+    var it = mapRows()[+bt.dataset.ix]; if(!it) return;
+    var idx = it.k === "n2" ? [it.a, it.b] : [];
+    if(it.k === "n"){ for(var i = it.a; i <= it.b && i < U.rows.length; i++) idx.push(i); }
+    exportRows(idx.map(function(i){ return U.rows[i]; }), it.d);
   });
 
   if(APP){
